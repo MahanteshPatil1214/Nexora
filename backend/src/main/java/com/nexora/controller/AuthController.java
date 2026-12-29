@@ -1,5 +1,7 @@
 package com.nexora.controller;
 
+import com.nexora.dto.AuthResponse;
+import com.nexora.dto.LoginRequest;
 import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.service.AuthService;
@@ -25,5 +27,10 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
+    }
+
+    @PostMapping("/login")
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }

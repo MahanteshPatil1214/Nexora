@@ -29,3 +29,31 @@ CREATE TABLE categories (
     CONSTRAINT uk_categories_name UNIQUE (name),
     CONSTRAINT fk_categories_department FOREIGN KEY (department_id) REFERENCES departments (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE requests (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    request_no VARCHAR(20) NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    description TEXT NOT NULL,
+    location VARCHAR(150) NOT NULL,
+    category_id BIGINT NOT NULL,
+    priority VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    created_by BIGINT NOT NULL,
+    assigned_to BIGINT NULL,
+    resolution_notes TEXT NULL,
+    version INT NOT NULL DEFAULT 0,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    resolved_at DATETIME(6) NULL,
+    closed_at DATETIME(6) NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_requests_request_no UNIQUE (request_no),
+    CONSTRAINT fk_requests_category FOREIGN KEY (category_id) REFERENCES categories (id),
+    CONSTRAINT fk_requests_created_by FOREIGN KEY (created_by) REFERENCES users (id),
+    CONSTRAINT fk_requests_assigned_to FOREIGN KEY (assigned_to) REFERENCES users (id),
+    INDEX idx_requests_status (status),
+    INDEX idx_requests_assigned_to (assigned_to),
+    INDEX idx_requests_created_by (created_by),
+    INDEX idx_requests_category_location (category_id, location)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

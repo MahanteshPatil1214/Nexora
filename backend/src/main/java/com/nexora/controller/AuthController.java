@@ -4,9 +4,13 @@ import com.nexora.dto.AuthResponse;
 import com.nexora.dto.LoginRequest;
 import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
+import com.nexora.security.AppUserPrincipal;
 import com.nexora.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,5 +36,13 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @GetMapping("/me")
+    public UserResponse me(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof AppUserPrincipal principal)) {
+            throw new AuthenticationCredentialsNotFoundException("Authentication is required");
+        }
+        return authService.getCurrentUser(principal.getId());
     }
 }

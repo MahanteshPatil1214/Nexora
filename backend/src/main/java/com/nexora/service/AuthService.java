@@ -7,6 +7,7 @@ import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.exception.ConflictException;
+import com.nexora.exception.ResourceNotFoundException;
 import com.nexora.repository.UserRepository;
 import com.nexora.security.JwtService;
 import java.util.Locale;
@@ -60,6 +61,13 @@ public class AuthService {
         }
         String token = jwtService.generateToken(user);
         return AuthResponse.of(token, jwtService.getExpirationSeconds(), UserResponse.from(user));
+    }
+
+    @Transactional(readOnly = true)
+    public UserResponse getCurrentUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return UserResponse.from(user);
     }
 
     private static String normalizeEmail(String email) {

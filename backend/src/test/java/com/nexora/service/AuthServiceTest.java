@@ -5,8 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.nexora.dto.AuthResponse;
+import com.nexora.dto.LoginRequest;
 import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
@@ -15,12 +18,14 @@ import com.nexora.exception.ConflictException;
 import com.nexora.repository.UserRepository;
 import com.nexora.security.JwtService;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -97,5 +102,65 @@ class AuthServiceTest {
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(captor.capture());
         assertThat(captor.getValue().getRole()).isEqualTo(Role.REQUESTER);
+    }
+
+    @Test
+    void login_returnsTokenForValidCredentials() {
+        User user = activeUser("student@example.com");
+        when(userRepository.findByEmailIgnoreCase("student@example.com")).thenReturn(Optional.of(user));
+        when(jwtService.generateToken(user)).thenReturn("signed.jwt.token");
+        when(jwtService.getExpirationSeconds()).thenReturn(3600L);
+
+        AuthResponse response = authService.login(new LoginRequest(" Student@Example.com ", "test-student-pass"));
+
+        assertThat(response.token()).isEqualTo("signed.jwt.token");
+        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.expiresInSeconds()).isEqualTo(3600L);
+        assertThat(response.user().id()).isEqualTo(1L);
+        assertThat(response.user().email()).isEqualTo("student@example.com");
+        assertThat(response.user().role()).isEqualTo(Role.REQUESTER);
+    }
+
+    @Test
+    void login_rejectsUnknownEmail() {
+        when(userRepository.findByEmailIgnoreCase("nobody@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("nobody@example.com", "test-student-pass")))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid email or password");
+
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void login_rejectsWrongPassword() {
+        User user = activeUser("student@example.com");
+        when(userRepository.findByEmailIgnoreCase("student@example.com")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("student@example.com", "test-wrong-pass")))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid email or password");
+
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void login_rejectsInactiveUser() {
+        User user = activeUser("student@example.com");
+        user.setActive(false);
+        when(userRepository.findByEmailIgnoreCase("student@example.com")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("student@example.com", "test-student-pass")))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid email or password");
+
+        verifyNoInteractions(jwtService);
+    }
+
+    private User activeUser(String email) {
+        User user = new User("Asha", email, passwordEncoder.encode("test-student-pass"), Role.REQUESTER);
+        user.setId(1L);
+        user.setActive(true);
+        return user;
     }
 }

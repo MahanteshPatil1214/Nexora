@@ -1,0 +1,101 @@
+package com.nexora.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.nexora.dto.RegisterRequest;
+import com.nexora.dto.UserResponse;
+import com.nexora.entity.Role;
+import com.nexora.entity.User;
+import com.nexora.exception.ConflictException;
+import com.nexora.repository.UserRepository;
+import com.nexora.security.JwtService;
+import java.time.LocalDateTime;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+@ExtendWith(MockitoExtension.class)
+class AuthServiceTest {
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private JwtService jwtService;
+
+    private PasswordEncoder passwordEncoder;
+    private AuthService authService;
+
+    @BeforeEach
+    void setUp() {
+        passwordEncoder = new BCryptPasswordEncoder();
+        authService = new AuthService(userRepository, passwordEncoder, jwtService);
+    }
+
+    @Test
+    void register_createsRequesterWithHashedPassword() {
+        when(userRepository.existsByEmailIgnoreCase("student@example.com")).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            user.setId(1L);
+            user.setCreatedAt(LocalDateTime.now());
+            return user;
+        });
+
+        UserResponse response = authService.register(
+                new RegisterRequest("  Asha Student ", " Student@Example.com ", "test-student-pass"));
+
+        assertThat(response.id()).isEqualTo(1L);
+        assertThat(response.name()).isEqualTo("Asha Student");
+        assertThat(response.email()).isEqualTo("student@example.com");
+        assertThat(response.role()).isEqualTo(Role.REQUESTER);
+        assertThat(response.active()).isTrue();
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        User saved = captor.getValue();
+        assertThat(saved.getPasswordHash()).isNotEqualTo("test-student-pass");
+        assertThat(saved.getPasswordHash()).startsWith("$2");
+        assertThat(passwordEncoder.matches("test-student-pass", saved.getPasswordHash())).isTrue();
+        assertThat(saved.getRole()).isEqualTo(Role.REQUESTER);
+        assertThat(saved.getActive()).isTrue();
+    }
+
+    @Test
+    void register_rejectsDuplicateEmail() {
+        when(userRepository.existsByEmailIgnoreCase("duplicate@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.register(
+                new RegisterRequest("Asha", "duplicate@example.com", "test-student-pass")))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("duplicate@example.com");
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void register_neverAcceptsRoleFromCaller() {
+        when(userRepository.existsByEmailIgnoreCase("student@example.com")).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            user.setId(2L);
+            return user;
+        });
+
+        authService.register(new RegisterRequest("Asha", "student@example.com", "test-student-pass"));
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().getRole()).isEqualTo(Role.REQUESTER);
+    }
+}

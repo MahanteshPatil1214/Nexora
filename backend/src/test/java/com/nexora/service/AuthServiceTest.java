@@ -15,6 +15,7 @@ import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.exception.ConflictException;
+import com.nexora.exception.ResourceNotFoundException;
 import com.nexora.repository.UserRepository;
 import com.nexora.security.JwtService;
 import java.time.LocalDateTime;
@@ -155,6 +156,26 @@ class AuthServiceTest {
                 .hasMessage("Invalid email or password");
 
         verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void getCurrentUser_returnsUser() {
+        User user = activeUser("student@example.com");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        UserResponse response = authService.getCurrentUser(1L);
+
+        assertThat(response.id()).isEqualTo(1L);
+        assertThat(response.email()).isEqualTo("student@example.com");
+        assertThat(response.role()).isEqualTo(Role.REQUESTER);
+    }
+
+    @Test
+    void getCurrentUser_throwsWhenMissing() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.getCurrentUser(99L))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     private User activeUser(String email) {

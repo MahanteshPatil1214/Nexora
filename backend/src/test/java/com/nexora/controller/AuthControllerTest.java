@@ -3,6 +3,7 @@ package com.nexora.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -12,8 +13,10 @@ import com.nexora.dto.LoginRequest;
 import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
+import com.nexora.entity.User;
 import com.nexora.exception.ConflictException;
 import com.nexora.exception.GlobalExceptionHandler;
+import com.nexora.security.AppUserPrincipal;
 import com.nexora.service.AuthService;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -141,6 +145,37 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.message").value("Validation failed"))
                 .andExpect(jsonPath("$.fieldErrors.email").exists())
                 .andExpect(jsonPath("$.fieldErrors.password").exists());
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void me_returnsCurrentUser() throws Exception {
+        User user = new User("Asha", "asha@example.com", "hash", Role.TECHNICIAN);
+        user.setId(1L);
+        user.setActive(true);
+        AppUserPrincipal principal = new AppUserPrincipal(user);
+        UsernamePasswordAuthenticationToken authentication =
+                UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
+
+        UserResponse response = new UserResponse(1L, "Asha", "asha@example.com", Role.TECHNICIAN,
+                2L, "IT", true, LocalDateTime.now());
+        when(authService.getCurrentUser(1L)).thenReturn(response);
+
+        mockMvc.perform(get("/api/auth/me").principal(authentication))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.email").value("asha@example.com"))
+                .andExpect(jsonPath("$.role").value("TECHNICIAN"))
+                .andExpect(jsonPath("$.departmentName").value("IT"));
+    }
+
+    @Test
+    void me_returns401WithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/api/auth/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Authentication is required"));
 
         verifyNoInteractions(authService);
     }

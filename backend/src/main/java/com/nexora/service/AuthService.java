@@ -4,6 +4,7 @@ import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
 import com.nexora.entity.User;
+import com.nexora.exception.ConflictException;
 import com.nexora.repository.UserRepository;
 import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,6 +29,9 @@ public class AuthService {
     @Transactional
     public UserResponse register(RegisterRequest request) {
         String email = normalizeEmail(request.email());
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ConflictException("An account with email '" + email + "' already exists");
+        }
         User user = new User(
                 request.name().trim(),
                 email,

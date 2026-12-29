@@ -1,0 +1,346 @@
+==================================================================
+NEXORA - FULL-STACK ORGANIZATION OPERATIONS PLATFORM
+"One platform. Smarter operations."
+Project type: Java Full Stack
+==================================================================
+
+CONTENTS
+ 1. Overview
+ 2. Problem and solution
+ 3. User roles
+ 4. Features
+ 5. Request workflow
+ 6. Tech stack
+ 7. Architecture and folder structure
+ 8. Database design
+ 9. REST API
+10. Security
+11. Screens
+12. Build plan
+13. Getting started
+14. Testing
+15. Deliverables
+
+
+------------------------------------------------------------------
+1. OVERVIEW
+------------------------------------------------------------------
+Nexora is a web platform that helps colleges, offices, hostels and
+other organizations manage daily operational requests in one place:
+reporting, assigning, tracking, resolving and analysing them.
+
+
+------------------------------------------------------------------
+2. PROBLEM AND SOLUTION
+------------------------------------------------------------------
+Problems (complaints sent by WhatsApp, phone or in person):
+- Nobody knows who is responsible.
+- Requests get forgotten.
+- Students cannot see progress.
+- Admins cannot monitor staff workload.
+- There is no record of completed work.
+- Recurring problems go unnoticed.
+
+Solution:
+- Every issue becomes a numbered request (e.g. NXR-1024).
+- Each request has an owner, priority, status and history.
+- Dashboards show pending work, workload and repeat issues.
+
+
+------------------------------------------------------------------
+3. USER ROLES
+------------------------------------------------------------------
+REQUESTER (student / employee / resident)
+  - Register, log in, create requests, attach images
+  - View own requests, comment, confirm or reopen
+
+TECHNICIAN (staff)
+  - View assigned requests, update status, comment
+  - Add resolution notes
+
+ADMIN
+  - Manage users, departments and categories
+  - Assign and reassign requests, set priority
+  - View all requests and reports
+
+New sign-ups are always REQUESTER. Only an ADMIN can change roles.
+
+
+------------------------------------------------------------------
+4. FEATURES
+------------------------------------------------------------------
+Phase 1 - MVP (build this first)
+  [ ] Registration and login (JWT)
+  [ ] Role-based access
+  [ ] Create request with title, description, category, location,
+      priority and one image
+  [ ] Admin assigns a technician
+  [ ] Status updates with full history
+  [ ] Comments
+  [ ] Requester confirms or reopens
+  [ ] List with search, filter and pagination
+  [ ] Basic dashboard (counts by status and category)
+
+Phase 2 - after the MVP works
+  [ ] Email and in-app notifications
+  [ ] Due dates and overdue alerts (SLA)
+  [ ] Technician workload report
+  [ ] Recurring-issue report (same category + location)
+  [ ] Export reports to CSV
+
+Phase 3 - optional
+  [ ] Multiple organizations
+  [ ] QR code per room to pre-fill the location
+  [ ] Feedback rating after closure
+  [ ] Automatic category suggestion
+
+
+------------------------------------------------------------------
+5. REQUEST WORKFLOW
+------------------------------------------------------------------
+OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED
+
+Allowed changes:
+  From          To            Who
+  ------------  ------------  ----------------------------
+  OPEN          ASSIGNED      Admin
+  OPEN          REJECTED      Admin (reason required)
+  OPEN          CANCELLED     Requester (own request)
+  ASSIGNED      IN_PROGRESS   Assigned technician
+  IN_PROGRESS   RESOLVED      Assigned technician (notes required)
+  RESOLVED      CLOSED        Requester (confirms fix)
+  RESOLVED      REOPENED      Requester (reason required)
+  REOPENED      ASSIGNED      Admin
+
+The backend must reject any change not in this table.
+Priorities: LOW, MEDIUM, HIGH, CRITICAL
+
+Example:
+  1. Student reports "Projector not working in Lab 2" with a photo.
+  2. Admin assigns it to an IT technician.
+  3. Technician sets IN_PROGRESS and comments.
+  4. Technician sets RESOLVED with resolution notes.
+  5. Student checks the history and confirms. Status: CLOSED.
+
+
+------------------------------------------------------------------
+6. TECH STACK
+------------------------------------------------------------------
+Backend   : Java 21 or 25 (LTS), Spring Boot (latest stable 4.x)
+            Spring Web, Spring Security, Spring Data JPA,
+            Validation, Flyway, Lombok (optional)
+Frontend  : React + Vite, React Router, Axios, Tailwind CSS,
+            Recharts
+Database  : PostgreSQL
+Auth      : JWT, BCrypt password hashing
+Build     : Maven, npm
+Tools     : Git, GitHub, Postman, Docker
+API docs  : springdoc-openapi (Swagger UI)
+
+
+------------------------------------------------------------------
+7. ARCHITECTURE AND FOLDER STRUCTURE
+------------------------------------------------------------------
+React  --HTTP/JSON-->  Controller -> Service -> Repository -> MySQL
+
+nexora/
+  backend/
+    src/main/java/com/nexora/
+      config/        security, CORS
+      controller/    REST endpoints
+      service/       business rules and workflow
+      repository/    JPA repositories
+      entity/        database models
+      dto/           request and response objects
+      security/      JWT filter and token service
+      exception/     global error handling
+    src/main/resources/
+      application.properties
+      db/migration/  V1__init.sql
+  frontend/
+    src/
+      api/           Axios client
+      components/    shared UI
+      pages/         screens
+      context/       login state
+      routes/        protected routes
+  docker-compose.yml
+  README.md
+
+
+------------------------------------------------------------------
+8. DATABASE DESIGN
+------------------------------------------------------------------
+users
+  id (PK), name, email (unique), password_hash,
+  role, department_id (FK), active, created_at
+
+departments
+  id (PK), name (unique)
+
+categories
+  id (PK), name (unique), department_id (FK)
+
+requests
+  id (PK), request_no (unique), title, description, location,
+  category_id (FK), priority, status,
+  created_by (FK users), assigned_to (FK users, nullable),
+  resolution_notes, version, created_at, updated_at,
+  resolved_at, closed_at
+
+comments
+  id (PK), request_id (FK), user_id (FK), message, created_at
+
+attachments
+  id (PK), request_id (FK), file_name, stored_path,
+  content_type, size_bytes, uploaded_by (FK), created_at
+
+request_history
+  id (PK), request_id (FK), changed_by (FK),
+  old_status, new_status, note, changed_at
+
+Indexes: requests(status), requests(assigned_to),
+         requests(created_by), requests(category_id, location)
+
+
+------------------------------------------------------------------
+9. REST API   (base path: /api)
+------------------------------------------------------------------
+Auth
+  POST   /auth/register
+  POST   /auth/login
+  GET    /auth/me
+
+Requests
+  POST   /requests
+  GET    /requests?status=&priority=&q=&page=&size=
+  GET    /requests/{id}
+  PATCH  /requests/{id}/assign        (Admin)
+  PATCH  /requests/{id}/priority      (Admin)
+  PATCH  /requests/{id}/status
+  GET    /requests/{id}/history
+
+Comments and files
+  GET    /requests/{id}/comments
+  POST   /requests/{id}/comments
+  POST   /requests/{id}/attachments
+  GET    /attachments/{id}
+
+Admin
+  GET    /users
+  PATCH  /users/{id}/role
+  GET, POST, PUT   /departments
+  GET, POST, PUT   /categories
+  GET    /reports/summary
+  GET    /reports/workload
+  GET    /reports/recurring
+
+Requesters and technicians also need GET /categories.
+All other admin endpoints are Admin only.
+
+Sample: POST /api/requests
+  {
+    "title": "Projector not working in Lab 2",
+    "description": "No display after power on",
+    "categoryId": 3,
+    "location": "Computer Lab 2",
+    "priority": "HIGH"
+  }
+
+
+------------------------------------------------------------------
+10. SECURITY
+------------------------------------------------------------------
+- Hash passwords with BCrypt. Never return the hash.
+- Check roles AND ownership on every request endpoint, including
+  comments and attachments.
+- Keep the JWT secret and DB password in environment variables.
+- Give tokens a short expiry.
+- Validate all input on the server.
+- Uploads: allow only JPG/PNG, limit to 5 MB, check file content,
+  generate a new file name, store outside the public web folder.
+- Allow CORS only from the frontend address.
+
+
+------------------------------------------------------------------
+11. SCREENS
+------------------------------------------------------------------
+Common     : Login, Register, Profile
+Requester  : My Requests, New Request, Request Details
+Technician : My Tasks, Request Details
+Admin      : Dashboard, All Requests, Users, Departments,
+             Categories, Reports
+
+
+------------------------------------------------------------------
+12. BUILD PLAN (about 8 weeks, one developer)
+------------------------------------------------------------------
+Week 1 : Setup, Git repo, database schema, entities
+Week 2 : Registration, login, JWT, roles
+Week 3 : Departments, categories, create and list requests
+Week 4 : Assignment, status workflow, history
+Week 5 : Comments, image upload
+Week 6 : React screens for all three roles
+         (start login and layout earlier if you can)
+Week 7 : Dashboard, search, filters, testing
+Week 8 : Bug fixes, Docker, deployment, documentation
+
+
+------------------------------------------------------------------
+13. GETTING STARTED
+------------------------------------------------------------------
+1. Install JDK 21+, Node.js (LTS), MySQL, Git and an IDE.
+
+2. Create the database:
+     CREATE DATABASE nexora;
+
+3. Generate the backend at https://start.spring.io
+     Project: Maven, Language: Java, Group: com, Artifact: nexora
+     Package name: com.nexora
+     Add: Spring Web, Spring Security, Spring Data JPA,
+          Validation, MySQL Driver, Flyway Migration, Lombok
+
+4. application.properties:
+     spring.datasource.url=jdbc:mysql://localhost:3306/nexora
+     spring.datasource.username=${DB_USER}
+     spring.datasource.password=${DB_PASSWORD}
+     spring.jpa.hibernate.ddl-auto=validate
+     spring.servlet.multipart.max-file-size=5MB
+
+   Write your tables in db/migration/V1__init.sql first.
+
+5. Create the frontend:
+     npm create vite@latest frontend -- --template react
+     cd frontend
+     npm install
+     npm install react-router-dom axios recharts
+     npm run dev
+
+   Add Tailwind CSS using its current Vite installation guide.
+
+6. Run the backend:
+     ./mvnw spring-boot:run
+
+
+------------------------------------------------------------------
+14. TESTING
+------------------------------------------------------------------
+- Unit tests (JUnit, Mockito): every allowed and blocked
+  status change.
+- API tests (MockMvc): login, role restrictions, validation.
+- Security check: one student must not be able to open another
+  student's request by changing the ID.
+- Manual test: run the projector example from start to finish.
+
+
+------------------------------------------------------------------
+15. DELIVERABLES
+------------------------------------------------------------------
+- Source code on GitHub
+- README with setup steps and screenshots
+- ER diagram and architecture diagram
+- API documentation (Swagger)
+- Demo video (3-5 minutes)
+- Project report
+
+==================================================================

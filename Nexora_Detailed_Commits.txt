@@ -1,0 +1,129 @@
+NEXORA - DETAILED COMMIT PLAN
+=============================
+One line = one small, working change. Commit it when you finish it.
+If you build two things together, commit them together.
+
+WEEK 1 - SETUP AND DATABASE
+  1. chore: add readme
+  2. chore: add gitignore
+  3. chore(backend): set up Spring Boot project
+  4. chore(backend): create package structure
+  5. chore(backend): configure database via environment variables
+  6. feat(db): add departments table
+  7. feat(db): add users table
+  8. feat(db): add categories table
+  9. feat(db): add requests table
+ 10. feat(db): add comments table
+ 11. feat(db): add attachments table
+ 12. feat(db): add request history table
+ 13. feat(backend): add department entity and repository
+ 14. feat(backend): add user entity, role enum and repository
+ 15. feat(backend): add category entity and repository
+ 16. feat(backend): add request entity with status and priority
+ 17. feat(backend): add comment, attachment and history entities
+
+WEEK 2 - AUTHENTICATION
+ 18. feat(auth): add register request and user response DTOs
+ 19. feat(auth): add registration service
+ 20. feat(auth): hash passwords with BCrypt
+ 21. feat(auth): add registration endpoint
+ 22. feat(auth): reject duplicate email
+ 23. feat(auth): add JWT token generation
+ 24. feat(auth): add JWT token validation
+ 25. feat(auth): add login endpoint
+ 26. feat(security): add JWT authentication filter
+ 27. feat(security): configure public and protected routes
+ 28. feat(security): add role-based access rules
+ 29. feat(auth): add current user endpoint
+ 30. feat(backend): add global exception handler
+ 31. test(auth): cover registration
+ 32. test(auth): cover login failures
+
+WEEK 3 - MASTER DATA AND REQUESTS
+ 33. feat(department): add create and list endpoints
+ 34. feat(department): add update endpoint
+ 35. feat(category): add create and list endpoints
+ 36. feat(category): add update endpoint
+ 37. feat(request): add create request DTO with validation
+ 38. feat(request): generate readable request numbers
+ 39. feat(request): add create request endpoint
+ 40. feat(request): add request details endpoint
+ 41. feat(request): add paginated request list
+ 42. fix(security): restrict requests to permitted users
+ 43. feat(user): add user list for admin
+ 44. feat(user): add role change endpoint
+
+WEEK 4 - WORKFLOW
+ 45. feat(request): add technician assignment
+ 46. feat(request): allow admin to set priority
+ 47. feat(workflow): define allowed status transitions
+ 48. feat(workflow): add status update endpoint
+ 49. feat(workflow): check who may change each status
+ 50. feat(workflow): require resolution notes
+ 51. feat(workflow): add requester confirmation
+ 52. feat(workflow): add reopen with reason
+ 53. feat(workflow): add cancel and reject
+ 54. feat(history): save every status change
+ 55. feat(history): add request history endpoint
+ 56. test(workflow): cover allowed transitions
+ 57. test(workflow): cover blocked transitions
+
+WEEK 5 - COMMENTS AND UPLOADS
+ 58. feat(comment): add comment endpoint
+ 59. feat(comment): list comments by request
+ 60. feat(attachment): add file storage service
+ 61. feat(attachment): add image upload endpoint
+ 62. feat(attachment): limit file size
+ 63. feat(attachment): validate file content type
+ 64. feat(attachment): serve images to permitted users
+
+WEEK 6 - REACT FRONTEND
+ 65. chore(frontend): set up React with Vite
+ 66. chore(frontend): configure Tailwind
+ 67. chore(frontend): add folder structure and routing
+ 68. feat(api): add Axios client with token header
+ 69. fix(security): allow frontend origin in CORS
+ 70. feat(ui): add login page
+ 71. feat(ui): add registration page
+ 72. feat(ui): add auth context and logout
+ 73. feat(ui): add protected routes
+ 74. feat(ui): add navigation by role
+ 75. feat(ui): add new request form
+ 76. feat(ui): add image picker to request form
+ 77. feat(ui): add my requests page
+ 78. feat(ui): add request detail page
+ 79. feat(ui): add comments section
+ 80. feat(ui): add status timeline
+ 81. feat(ui): add technician task list
+ 82. feat(ui): add status actions
+ 83. feat(ui): add assignment control for admin
+ 84. feat(ui): add user management page
+ 85. feat(ui): add department and category pages
+
+WEEK 7 - DASHBOARD, SEARCH, TESTING
+ 86. feat(report): add counts by status
+ 87. feat(report): add counts by category
+ 88. feat(ui): add dashboard summary cards
+ 89. feat(ui): add category chart
+ 90. feat(request): filter by status and priority
+ 91. feat(request): search by title and request number
+ 92. feat(ui): add search box and filters
+ 93. feat(ui): add pagination controls
+ 94. feat(ui): add loading and empty states
+ 95. feat(ui): show API error messages
+ 96. test: verify role restrictions
+ 97. test: verify request ownership
+
+WEEK 8 - FINISH AND DEPLOY
+ 98. docs(api): add Swagger documentation
+ 99. chore(docker): add backend Dockerfile
+100. chore(docker): add frontend Dockerfile
+101. chore(docker): add compose file
+102. chore: add production configuration
+103. docs: add setup instructions
+104. docs: add ER and architecture diagrams
+105. docs: add screenshots
+
+Bug fixes and refactors will add more commits as you go. Name the
+real problem, for example:
+  fix(ui): keep user logged in after page refresh

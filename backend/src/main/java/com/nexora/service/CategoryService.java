@@ -44,4 +44,21 @@ public class CategoryService {
         Category saved = categoryRepository.save(new Category(name, department));
         return CategoryResponse.from(saved);
     }
+
+    @Transactional
+    public CategoryResponse update(Long id, CategoryRequest request) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found: " + id));
+        String name = request.name().trim();
+        if (!category.getName().equalsIgnoreCase(name) && categoryRepository.existsByNameIgnoreCase(name)) {
+            throw new ConflictException("Category already exists: " + name);
+        }
+        if (!category.getDepartment().getId().equals(request.departmentId())) {
+            Department department = departmentRepository.findById(request.departmentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Department not found: " + request.departmentId()));
+            category.setDepartment(department);
+        }
+        category.setName(name);
+        return CategoryResponse.from(categoryRepository.save(category));
+    }
 }

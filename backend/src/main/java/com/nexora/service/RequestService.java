@@ -225,6 +225,9 @@ public class RequestService {
         if (to == RequestStatus.RESOLVED) {
             entity.setResolutionNotes(note);
             entity.setResolvedAt(now);
+        } else if (to == RequestStatus.CLOSED) {
+            // Requester confirmed the fix.
+            entity.setClosedAt(now);
         }
         Request saved = requestRepository.save(entity);
         return RequestDetailResponse.from(saved);

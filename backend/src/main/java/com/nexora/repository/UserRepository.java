@@ -18,4 +18,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @EntityGraph(attributePaths = "department")
     List<User> findAllByOrderByNameAsc();
+
+    long countByRole(Role role);
 }

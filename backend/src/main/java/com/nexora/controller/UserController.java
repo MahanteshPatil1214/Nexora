@@ -1,10 +1,17 @@
 package com.nexora.controller;
 
+import com.nexora.dto.RoleUpdateRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
+import com.nexora.security.CurrentUser;
 import com.nexora.service.UserService;
+import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,5 +29,12 @@ public class UserController {
     @GetMapping
     public List<UserResponse> list(@RequestParam(required = false) Role role) {
         return userService.list(role);
+    }
+
+    @PatchMapping("/{id}/role")
+    public UserResponse changeRole(@PathVariable Long id,
+                                   @Valid @RequestBody RoleUpdateRequest request,
+                                   Authentication authentication) {
+        return userService.changeRole(id, request.role(), CurrentUser.require(authentication).getId());
     }
 }

@@ -1,0 +1,37 @@
+package com.nexora.service;
+
+import com.nexora.dto.DepartmentRequest;
+import com.nexora.dto.DepartmentResponse;
+import com.nexora.entity.Department;
+import com.nexora.exception.ConflictException;
+import com.nexora.repository.DepartmentRepository;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class DepartmentService {
+
+    private final DepartmentRepository departmentRepository;
+
+    public DepartmentService(DepartmentRepository departmentRepository) {
+        this.departmentRepository = departmentRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<DepartmentResponse> list() {
+        return departmentRepository.findAllByOrderByNameAsc().stream()
+                .map(DepartmentResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public DepartmentResponse create(DepartmentRequest request) {
+        String name = request.name().trim();
+        if (departmentRepository.existsByNameIgnoreCase(name)) {
+            throw new ConflictException("Department already exists: " + name);
+        }
+        Department saved = departmentRepository.save(new Department(name));
+        return DepartmentResponse.from(saved);
+    }
+}

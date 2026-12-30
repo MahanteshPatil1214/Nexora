@@ -3,6 +3,7 @@ package com.nexora.controller;
 import com.nexora.dto.AssignRequest;
 import com.nexora.dto.CreateRequestRequest;
 import com.nexora.dto.PageResponse;
+import com.nexora.dto.PriorityUpdateRequest;
 import com.nexora.dto.RequestDetailResponse;
 import com.nexora.dto.RequestSummaryResponse;
 import com.nexora.entity.Priority;
@@ -60,5 +61,12 @@ public class RequestController {
                                         @Valid @RequestBody AssignRequest request,
                                         Authentication authentication) {
         return requestService.assign(id, request, CurrentUser.require(authentication));
+    }
+
+    @PatchMapping("/{id}/priority")
+    public RequestDetailResponse updatePriority(@PathVariable Long id,
+                                                @Valid @RequestBody PriorityUpdateRequest request,
+                                                Authentication authentication) {
+        return requestService.updatePriority(id, request, CurrentUser.require(authentication));
     }
 }

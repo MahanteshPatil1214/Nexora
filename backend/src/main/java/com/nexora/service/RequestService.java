@@ -3,6 +3,7 @@ package com.nexora.service;
 import com.nexora.dto.AssignRequest;
 import com.nexora.dto.CreateRequestRequest;
 import com.nexora.dto.PageResponse;
+import com.nexora.dto.PriorityUpdateRequest;
 import com.nexora.dto.RequestDetailResponse;
 import com.nexora.dto.RequestSummaryResponse;
 import com.nexora.entity.Category;
@@ -170,6 +171,21 @@ public class RequestService {
         Request saved = requestRepository.save(entity);
         saveHistory(saved, principal, current, saved.getStatus(), note);
         return RequestDetailResponse.from(saved);
+    }
+
+    @Transactional
+    public RequestDetailResponse updatePriority(Long id, PriorityUpdateRequest request, AppUserPrincipal principal) {
+        if (principal.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Only admins can change request priority");
+        }
+        Request entity = requestRepository.findDetailedById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Request not found: " + id));
+        if (entity.getPriority() != request.priority()) {
+            entity.setPriority(request.priority());
+            entity.setUpdatedAt(LocalDateTime.now());
+            requestRepository.save(entity);
+        }
+        return RequestDetailResponse.from(entity);
     }
 
     private void saveHistory(Request request, AppUserPrincipal actor, RequestStatus oldStatus,

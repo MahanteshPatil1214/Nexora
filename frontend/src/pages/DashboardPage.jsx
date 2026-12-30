@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import { getApiError } from '../api/errors.js'
 import { getReportSummary } from '../api/reports.js'
+import ErrorAlert from '../components/ErrorAlert.jsx'
 import { LoadingState } from '../components/StateViews.jsx'
 
 const SUMMARY_CARDS = [
@@ -115,11 +116,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {error && (
-        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="mb-4" />
 
       {loading ? (
         <LoadingState label="Loading dashboard..." />

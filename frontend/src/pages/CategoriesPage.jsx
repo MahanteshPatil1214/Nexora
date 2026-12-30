@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createCategory, listCategories, updateCategory } from '../api/categories.js'
 import { listDepartments } from '../api/departments.js'
 import { getApiError } from '../api/errors.js'
+import ErrorAlert from '../components/ErrorAlert.jsx'
 import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 
 const inputClass =
@@ -120,11 +121,7 @@ export default function CategoriesPage() {
         </p>
       </div>
 
-      {error && (
-        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="mb-4" />
       {flash && (
         <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
           {flash}

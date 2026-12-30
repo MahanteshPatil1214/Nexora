@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getApiError } from '../api/errors.js'
 import { changeUserRole, listUsers } from '../api/users.js'
+import ErrorAlert from '../components/ErrorAlert.jsx'
 import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, formatLabel } from '../utils/format.js'
@@ -72,11 +73,7 @@ export default function UsersPage() {
         </p>
       </div>
 
-      {error && (
-        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="mb-4" />
       {flash && (
         <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
           {flash}

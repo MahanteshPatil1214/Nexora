@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getApiError } from '../api/errors.js'
 import { getRecurringReport, getWorkloadReport } from '../api/reports.js'
+import ErrorAlert from '../components/ErrorAlert.jsx'
 import { LoadingState } from '../components/StateViews.jsx'
 
 export default function ReportsPage() {
@@ -40,11 +41,7 @@ export default function ReportsPage() {
         </p>
       </div>
 
-      {error && (
-        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="mb-4" />
 
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-4">

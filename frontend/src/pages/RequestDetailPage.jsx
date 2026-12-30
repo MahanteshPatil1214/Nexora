@@ -4,6 +4,7 @@ import { getApiError } from '../api/errors.js'
 import { getRequest } from '../api/requests.js'
 import AdminRequestControls from '../components/AdminRequestControls.jsx'
 import CommentsSection from '../components/CommentsSection.jsx'
+import ErrorAlert from '../components/ErrorAlert.jsx'
 import HistoryTimeline from '../components/HistoryTimeline.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
 import RequestActions from '../components/RequestActions.jsx'
@@ -78,9 +79,7 @@ export default function RequestDetailPage() {
         <Link to={backTo} className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
           ← Back
         </Link>
-        <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error || 'Request not found.'}
-        </div>
+        <ErrorAlert message={error || 'Request not found.'} className="mt-4" />
       </div>
     )
   }

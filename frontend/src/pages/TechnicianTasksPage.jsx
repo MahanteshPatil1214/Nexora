@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { listRequests } from '../api/requests.js'
+import ErrorAlert from '../components/ErrorAlert.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
 import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -45,11 +46,7 @@ export default function TechnicianTasksPage() {
         </p>
       </div>
 
-      {error && (
-        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      <ErrorAlert message={error} className="mb-4" />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">

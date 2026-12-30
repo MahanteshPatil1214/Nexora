@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
-  const { register } = useAuth()
+  const { register, isAuthenticated } = useAuth()
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -38,7 +38,7 @@ export default function RegisterPage() {
     setSubmitting(true)
     try {
       await register(form.name.trim(), form.email.trim(), form.password)
-      navigate('/requests', { replace: true })
+      navigate('/', { replace: true })
     } catch (err) {
       const body = err.response?.data
       const fieldMessage = body?.fieldErrors ? Object.values(body.fieldErrors)[0] : null
@@ -46,6 +46,10 @@ export default function RegisterPage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />
   }
 
   return (

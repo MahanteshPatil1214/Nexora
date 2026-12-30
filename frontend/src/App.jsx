@@ -1,5 +1,6 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
+import ProtectedRoute, { HomeRedirect } from './components/ProtectedRoute.jsx'
 import CategoriesPage from './pages/CategoriesPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import DepartmentsPage from './pages/DepartmentsPage.jsx'
@@ -19,18 +20,29 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
-      <Route element={<Layout />}>
-        <Route path="/" element={<Navigate to="/requests" replace />} />
-        <Route path="/requests" element={<RequestsPage />} />
-        <Route path="/requests/new" element={<NewRequestPage />} />
-        <Route path="/requests/:id" element={<RequestDetailPage />} />
-        <Route path="/tasks" element={<RequestsPage mode="tasks" />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/users" element={<UsersPage />} />
-        <Route path="/departments" element={<DepartmentsPage />} />
-        <Route path="/categories" element={<CategoriesPage />} />
-        <Route path="/reports" element={<ReportsPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<Layout />}>
+          <Route path="/" element={<HomeRedirect />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/requests" element={<RequestsPage />} />
+          <Route path="/requests/:id" element={<RequestDetailPage />} />
+
+          <Route element={<ProtectedRoute roles={['REQUESTER']} />}>
+            <Route path="/requests/new" element={<NewRequestPage />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={['TECHNICIAN']} />}>
+            <Route path="/tasks" element={<RequestsPage mode="tasks" />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={['ADMIN']} />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/users" element={<UsersPage />} />
+            <Route path="/departments" element={<DepartmentsPage />} />
+            <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+          </Route>
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

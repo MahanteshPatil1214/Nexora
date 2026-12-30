@@ -10,6 +10,7 @@ import com.nexora.repository.CommentRepository;
 import com.nexora.repository.RequestRepository;
 import com.nexora.repository.UserRepository;
 import com.nexora.security.AppUserPrincipal;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,5 +46,19 @@ public class CommentService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         Comment comment = new Comment(entity, author, request.message().trim());
         return CommentResponse.from(commentRepository.save(comment));
+    }
+
+    /**
+     * Lists comments of a request in chronological order. Same visibility
+     * rules as viewing the request itself.
+     */
+    @Transactional(readOnly = true)
+    public List<CommentResponse> listComments(Long requestId, AppUserPrincipal principal) {
+        Request entity = requestRepository.findDetailedById(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Request not found: " + requestId));
+        requestAccess.checkCanView(entity, principal);
+        return commentRepository.findByRequestIdOrderByCreatedAtAscIdAsc(requestId).stream()
+                .map(CommentResponse::from)
+                .toList();
     }
 }

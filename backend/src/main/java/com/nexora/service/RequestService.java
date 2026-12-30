@@ -228,6 +228,10 @@ public class RequestService {
         } else if (to == RequestStatus.CLOSED) {
             // Requester confirmed the fix.
             entity.setClosedAt(now);
+        } else if (to == RequestStatus.REOPENED) {
+            // Back to the technician for another attempt.
+            entity.setResolvedAt(null);
+            entity.setClosedAt(null);
         }
         Request saved = requestRepository.save(entity);
         return RequestDetailResponse.from(saved);

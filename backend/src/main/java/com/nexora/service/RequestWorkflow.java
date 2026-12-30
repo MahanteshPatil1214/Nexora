@@ -60,12 +60,13 @@ public final class RequestWorkflow {
      * a reason when reopening (added with the reopen rules).
      */
     public static boolean requiresNote(RequestStatus to) {
-        return to == RequestStatus.RESOLVED;
+        return to == RequestStatus.RESOLVED || to == RequestStatus.REOPENED;
     }
 
     public static String noteRequirementMessage(RequestStatus to) {
         return switch (to) {
             case RESOLVED -> "Resolution notes are required to resolve a request";
+            case REOPENED -> "A reason is required to reopen a request";
             default -> null;
         };
     }

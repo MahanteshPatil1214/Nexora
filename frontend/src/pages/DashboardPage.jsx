@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import { getApiError } from '../api/errors.js'
 import { getReportSummary } from '../api/reports.js'
+import { LoadingState } from '../components/StateViews.jsx'
 
 const SUMMARY_CARDS = [
   {
@@ -121,9 +122,7 @@ export default function DashboardPage() {
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading dashboard...
-        </div>
+        <LoadingState label="Loading dashboard..." />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getApiError } from '../api/errors.js'
 import { getRecurringReport, getWorkloadReport } from '../api/reports.js'
+import { LoadingState } from '../components/StateViews.jsx'
 
 export default function ReportsPage() {
   const [workload, setWorkload] = useState([])
@@ -56,7 +57,9 @@ export default function ReportsPage() {
         </div>
 
         {loading ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-500">Loading reports...</p>
+          <div className="p-4">
+            <LoadingState label="Loading workload..." />
+          </div>
         ) : workload.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-slate-500">
             No technicians have been promoted yet.
@@ -134,7 +137,9 @@ export default function ReportsPage() {
         </div>
 
         {loading ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-500">Loading reports...</p>
+          <div className="p-4">
+            <LoadingState label="Loading recurring issues..." />
+          </div>
         ) : recurring.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-slate-500">
             No category and location combination has been reported {minCount}+ times.

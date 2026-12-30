@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getApiError } from '../api/errors.js'
 import { changeUserRole, listUsers } from '../api/users.js'
+import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatDate, formatLabel } from '../utils/format.js'
 
@@ -98,13 +99,9 @@ export default function UsersPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading users...
-        </div>
+        <LoadingState label="Loading users..." />
       ) : visibleUsers.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-          No users in this role.
-        </div>
+        <EmptyState title="No users in this role" description="Try another role tab." />
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">

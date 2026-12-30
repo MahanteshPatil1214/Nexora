@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { listRequests } from '../api/requests.js'
 import PriorityBadge from '../components/PriorityBadge.jsx'
+import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { formatDateTime } from '../utils/format.js'
 
@@ -89,20 +90,16 @@ export default function TechnicianTasksPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading tasks...
-        </div>
+        <LoadingState label="Loading tasks..." />
       ) : visible.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="text-sm font-medium text-slate-700">
-            {tab === 'active' ? 'No active tasks' : 'No completed tasks'}
-          </p>
-          <p className="mt-1 text-sm text-slate-500">
-            {tab === 'active'
+        <EmptyState
+          title={tab === 'active' ? 'No active tasks' : 'No completed tasks'}
+          description={
+            tab === 'active'
               ? 'New assignments will appear here.'
-              : 'Tasks you resolve or that are closed will appear here.'}
-          </p>
-        </div>
+              : 'Tasks you resolve or that are closed will appear here.'
+          }
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {visible.map((request) => (

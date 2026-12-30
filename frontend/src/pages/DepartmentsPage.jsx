@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createDepartment, listDepartments, updateDepartment } from '../api/departments.js'
 import { getApiError } from '../api/errors.js'
+import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 
 const inputClass =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200'
@@ -140,13 +141,12 @@ export default function DepartmentsPage() {
       </form>
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading departments...
-        </div>
+        <LoadingState label="Loading departments..." />
       ) : departments.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-          No departments yet. Add the first one above.
-        </div>
+        <EmptyState
+          title="No departments yet"
+          description="Add the first department using the form above."
+        />
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">

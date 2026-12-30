@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createCategory, listCategories, updateCategory } from '../api/categories.js'
 import { listDepartments } from '../api/departments.js'
 import { getApiError } from '../api/errors.js'
+import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 
 const inputClass =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200'
@@ -182,13 +183,12 @@ export default function CategoriesPage() {
       </form>
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading categories...
-        </div>
+        <LoadingState label="Loading categories..." />
       ) : categories.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-          No categories yet.
-        </div>
+        <EmptyState
+          title="No categories yet"
+          description="Add a category and link it to a department using the form above."
+        />
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">

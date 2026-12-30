@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { listRequests } from '../api/requests.js'
 import PriorityBadge from '../components/PriorityBadge.jsx'
+import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { formatDateTime } from '../utils/format.js'
@@ -254,26 +255,23 @@ export default function RequestsPage({ mode }) {
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading requests...
-        </div>
+        <LoadingState label="Loading requests..." />
       ) : requests.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="text-sm font-medium text-slate-700">
-            {hasFilters ? 'No requests match your search' : 'No requests yet'}
-          </p>
-          <p className="mt-1 text-sm text-slate-500">
-            {hasFilters
+        <EmptyState
+          title={hasFilters ? 'No requests match your search' : 'No requests yet'}
+          description={
+            hasFilters
               ? 'Try a different search term or clear the filters.'
               : isRequester
                 ? 'Submit your first request and it will appear here.'
-                : 'Requests will appear here once they are created.'}
-          </p>
+                : 'Requests will appear here once they are created.'
+          }
+        >
           {hasFilters ? (
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               Clear filters
             </button>
@@ -281,13 +279,13 @@ export default function RequestsPage({ mode }) {
             isRequester && (
               <Link
                 to="/requests/new"
-                className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                className="inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
               >
                 Create a request
               </Link>
             )
           )}
-        </div>
+        </EmptyState>
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">

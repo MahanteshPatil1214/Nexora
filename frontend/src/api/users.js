@@ -5,3 +5,8 @@ export async function listUsers(role) {
   const { data } = await api.get('/users', { params })
   return data
 }
+
+export async function changeUserRole(id, role) {
+  const { data } = await api.patch(`/users/${id}/role`, { role })
+  return data
+}

@@ -37,6 +37,16 @@ export async function updateStatus(id, status, note) {
   return data
 }
 
+export async function assignRequest(id, technicianId) {
+  const { data } = await api.patch(`/requests/${id}/assign`, { technicianId })
+  return data
+}
+
+export async function updatePriority(id, priority) {
+  const { data } = await api.patch(`/requests/${id}/priority`, { priority })
+  return data
+}
+
 export async function getHistory(requestId) {
   const { data } = await api.get(`/requests/${requestId}/history`)
   return data

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { getRequest } from '../api/requests.js'
+import AdminRequestControls from '../components/AdminRequestControls.jsx'
 import CommentsSection from '../components/CommentsSection.jsx'
 import HistoryTimeline from '../components/HistoryTimeline.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
@@ -146,6 +147,7 @@ export default function RequestDetailPage() {
         </div>
 
         <aside className="space-y-6">
+          <AdminRequestControls request={request} onUpdated={handleUpdated} />
           <RequestActions request={request} onUpdated={handleUpdated} />
 
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

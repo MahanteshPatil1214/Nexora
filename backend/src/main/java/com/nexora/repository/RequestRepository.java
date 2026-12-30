@@ -1,6 +1,7 @@
 package com.nexora.repository;
 
 import com.nexora.entity.Request;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,4 +23,7 @@ public interface RequestRepository extends JpaRepository<Request, Long>, JpaSpec
     @Override
     @EntityGraph(attributePaths = {"category", "createdBy", "assignedTo"})
     Page<Request> findAll(Specification<Request> spec, Pageable pageable);
+
+    @Query("select r.status, count(r) from Request r group by r.status")
+    List<Object[]> countByStatus();
 }

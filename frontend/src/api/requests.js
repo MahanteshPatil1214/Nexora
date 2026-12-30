@@ -32,6 +32,11 @@ export async function downloadAttachment(id) {
   return data
 }
 
+export async function getHistory(requestId) {
+  const { data } = await api.get(`/requests/${requestId}/history`)
+  return data
+}
+
 export async function listComments(requestId) {
   const { data } = await api.get(`/requests/${requestId}/comments`)
   return data

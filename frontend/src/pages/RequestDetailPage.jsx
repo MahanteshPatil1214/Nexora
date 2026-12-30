@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { getRequest } from '../api/requests.js'
 import CommentsSection from '../components/CommentsSection.jsx'
+import HistoryTimeline from '../components/HistoryTimeline.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
 import RequestAttachments from '../components/RequestAttachments.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -161,6 +162,8 @@ export default function RequestDetailPage() {
               {request.closedAt && <DetailRow label="Closed">{formatDateTime(request.closedAt)}</DetailRow>}
             </dl>
           </section>
+
+          <HistoryTimeline requestId={request.id} />
         </aside>
       </div>
     </div>

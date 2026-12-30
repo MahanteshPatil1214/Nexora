@@ -156,7 +156,7 @@ public class RequestService {
         }
 
         String note;
-        if (current == RequestStatus.OPEN || current == RequestStatus.REOPENED) {
+        if (RequestWorkflow.isAllowed(current, RequestStatus.ASSIGNED)) {
             note = "Assigned to " + technician.getName();
             entity.setStatus(RequestStatus.ASSIGNED);
             entity.setResolvedAt(null);

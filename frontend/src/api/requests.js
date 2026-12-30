@@ -5,6 +5,11 @@ export async function listRequests(params = {}) {
   return data
 }
 
+export async function getRequest(id) {
+  const { data } = await api.get(`/requests/${id}`)
+  return data
+}
+
 export async function createRequest(payload) {
   const { data } = await api.post('/requests', payload)
   return data
@@ -14,5 +19,15 @@ export async function uploadAttachment(requestId, file) {
   const formData = new FormData()
   formData.append('file', file)
   const { data } = await api.post(`/requests/${requestId}/attachments`, formData)
+  return data
+}
+
+export async function listAttachments(requestId) {
+  const { data } = await api.get(`/requests/${requestId}/attachments`)
+  return data
+}
+
+export async function downloadAttachment(id) {
+  const { data } = await api.get(`/attachments/${id}`, { responseType: 'blob' })
   return data
 }

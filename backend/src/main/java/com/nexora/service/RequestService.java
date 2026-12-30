@@ -207,13 +207,40 @@ public class RequestService {
         if (to == RequestStatus.ASSIGNED) {
             throw new BadRequestException("Requests are assigned through PATCH /api/requests/{id}/assign");
         }
-        RequestWorkflow.requiredRole(from, to)
+        Role requiredRole = RequestWorkflow.requiredRole(from, to)
                 .orElseThrow(() -> new BadRequestException("Invalid status transition from " + from + " to " + to));
+        if (principal.getRole() != requiredRole) {
+            throw new AccessDeniedException("You are not allowed to change status from " + from + " to " + to);
+        }
+        checkActorOwnership(entity, from, to, principal);
 
         entity.setStatus(to);
         entity.setUpdatedAt(LocalDateTime.now());
         Request saved = requestRepository.save(entity);
         return RequestDetailResponse.from(saved);
+    }
+
+    /**
+     * Beyond the role check: requester actions require ownership of the
+     * request, technician actions require being the assigned technician.
+     */
+    private static void checkActorOwnership(Request entity, RequestStatus from, RequestStatus to,
+                                            AppUserPrincipal principal) {
+        boolean requesterAction = (from == RequestStatus.OPEN && to == RequestStatus.CANCELLED)
+                || (from == RequestStatus.RESOLVED
+                && (to == RequestStatus.CLOSED || to == RequestStatus.REOPENED));
+        if (requesterAction) {
+            if (entity.getCreatedBy() == null || !entity.getCreatedBy().getId().equals(principal.getId())) {
+                throw new AccessDeniedException("Only the requester who created this request can perform this action");
+            }
+        }
+        boolean technicianAction = (from == RequestStatus.ASSIGNED && to == RequestStatus.IN_PROGRESS)
+                || (from == RequestStatus.IN_PROGRESS && to == RequestStatus.RESOLVED);
+        if (technicianAction) {
+            if (entity.getAssignedTo() == null || !entity.getAssignedTo().getId().equals(principal.getId())) {
+                throw new AccessDeniedException("Only the technician assigned to this request can perform this action");
+            }
+        }
     }
 
     private void saveHistory(Request request, AppUserPrincipal actor, RequestStatus oldStatus,

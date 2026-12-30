@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { loginRequest } from '../api/auth.js'
-import { TOKEN_KEY, USER_KEY } from '../api/client.js'
 import AuthShell from '../components/AuthShell.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -16,9 +16,7 @@ export default function LoginPage() {
     setError('')
     setSubmitting(true)
     try {
-      const data = await loginRequest(email, password)
-      localStorage.setItem(TOKEN_KEY, data.token)
-      localStorage.setItem(USER_KEY, JSON.stringify(data.user))
+      await login(email, password)
       navigate('/requests', { replace: true })
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to sign in. Please try again.')

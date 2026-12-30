@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { loginRequest, registerRequest } from '../api/auth.js'
-import { TOKEN_KEY, USER_KEY } from '../api/client.js'
 import AuthShell from '../components/AuthShell.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function RegisterPage() {
   const navigate = useNavigate()
+  const { register } = useAuth()
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -37,11 +37,7 @@ export default function RegisterPage() {
 
     setSubmitting(true)
     try {
-      await registerRequest(form.name.trim(), form.email.trim(), form.password)
-      // New accounts are created as REQUESTER; sign in right away.
-      const data = await loginRequest(form.email.trim(), form.password)
-      localStorage.setItem(TOKEN_KEY, data.token)
-      localStorage.setItem(USER_KEY, JSON.stringify(data.user))
+      await register(form.name.trim(), form.email.trim(), form.password)
       navigate('/requests', { replace: true })
     } catch (err) {
       const body = err.response?.data

@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { getApiError } from '../api/errors.js'
 import { getReportSummary } from '../api/reports.js'
 
@@ -116,17 +125,77 @@ export default function DashboardPage() {
           Loading dashboard...
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {SUMMARY_CARDS.map((card) => (
-            <SummaryCard
-              key={card.key}
-              label={card.label}
-              value={valueFor(card.key)}
-              icon={card.icon}
-              accent={card.accent}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {SUMMARY_CARDS.map((card) => (
+              <SummaryCard
+                key={card.key}
+                label={card.label}
+                value={valueFor(card.key)}
+                icon={card.icon}
+                accent={card.accent}
+              />
+            ))}
+          </div>
+
+          {summary && (
+            <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    Requests by Category
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Which kinds of issues come up most often.
+                  </p>
+                </div>
+              </div>
+
+              {summary.byCategory?.length ? (
+                <div className="mt-4" style={{ height: Math.max(260, summary.byCategory.length * 44 + 40) }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={summary.byCategory}
+                      layout="vertical"
+                      margin={{ top: 4, right: 24, bottom: 4, left: 8 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                      <XAxis
+                        type="number"
+                        allowDecimals={false}
+                        tick={{ fontSize: 12, fill: '#64748b' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="categoryName"
+                        width={140}
+                        tick={{ fontSize: 12, fill: '#334155' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        cursor={{ fill: '#f1f5f9' }}
+                        formatter={(value, _name, item) => [
+                          `${value} request${value === 1 ? '' : 's'}`,
+                          item?.payload?.departmentName
+                            ? `${item.payload.categoryName} (${item.payload.departmentName})`
+                            : item?.payload?.categoryName || 'Requests',
+                        ]}
+                      />
+                      <Bar dataKey="count" fill="#4f46e5" radius={[0, 6, 6, 0]} barSize={22} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <p className="mt-6 rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+                  No requests have been submitted yet, so there is nothing to chart.
+                </p>
+              )}
+            </section>
+          )}
+        </>
       )}
     </div>
   )

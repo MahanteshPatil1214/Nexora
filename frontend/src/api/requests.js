@@ -31,3 +31,13 @@ export async function downloadAttachment(id) {
   const { data } = await api.get(`/attachments/${id}`, { responseType: 'blob' })
   return data
 }
+
+export async function listComments(requestId) {
+  const { data } = await api.get(`/requests/${requestId}/comments`)
+  return data
+}
+
+export async function addComment(requestId, message) {
+  const { data } = await api.post(`/requests/${requestId}/comments`, { message })
+  return data
+}

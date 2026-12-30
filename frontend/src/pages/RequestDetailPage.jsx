@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { getRequest } from '../api/requests.js'
+import CommentsSection from '../components/CommentsSection.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
 import RequestAttachments from '../components/RequestAttachments.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -131,6 +132,8 @@ export default function RequestDetailPage() {
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Photos</h2>
             <RequestAttachments requestId={request.id} />
           </section>
+
+          <CommentsSection requestId={request.id} />
         </div>
 
         <aside className="space-y-6">

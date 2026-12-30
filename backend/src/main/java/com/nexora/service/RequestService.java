@@ -1,5 +1,6 @@
 package com.nexora.service;
 
+import com.nexora.dto.AssignRequest;
 import com.nexora.dto.CreateRequestRequest;
 import com.nexora.dto.PageResponse;
 import com.nexora.dto.RequestDetailResponse;
@@ -9,6 +10,7 @@ import com.nexora.entity.Priority;
 import com.nexora.entity.Request;
 import com.nexora.entity.RequestHistory;
 import com.nexora.entity.RequestStatus;
+import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.exception.BadRequestException;
 import com.nexora.exception.ResourceNotFoundException;
@@ -17,6 +19,7 @@ import com.nexora.repository.RequestHistoryRepository;
 import com.nexora.repository.RequestRepository;
 import com.nexora.repository.UserRepository;
 import com.nexora.security.AppUserPrincipal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -25,6 +28,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -119,6 +123,59 @@ public class RequestService {
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
         Page<Request> result = requestRepository.findAll(Specification.allOf(specs), pageable);
         return PageResponse.from(result, RequestSummaryResponse::from);
+    }
+
+    /**
+     * Admin assigns a technician. OPEN/REOPENED requests move to ASSIGNED;
+     * requests that are already ASSIGNED or IN_PROGRESS can be reassigned.
+     */
+    @Transactional
+    public RequestDetailResponse assign(Long id, AssignRequest request, AppUserPrincipal principal) {
+        if (principal.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Only admins can assign requests");
+        }
+        Request entity = requestRepository.findDetailedById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Request not found: " + id));
+        User technician = userRepository.findById(request.technicianId())
+                .orElseThrow(() -> new ResourceNotFoundException("Technician not found: " + request.technicianId()));
+        if (technician.getRole() != Role.TECHNICIAN || !Boolean.TRUE.equals(technician.getActive())) {
+            throw new BadRequestException("Selected user is not an active technician");
+        }
+
+        RequestStatus current = entity.getStatus();
+        if (current != RequestStatus.OPEN && current != RequestStatus.REOPENED
+                && current != RequestStatus.ASSIGNED && current != RequestStatus.IN_PROGRESS) {
+            throw new BadRequestException("Cannot assign a request in status " + current);
+        }
+        User previous = entity.getAssignedTo();
+        boolean sameTechnician = previous != null && previous.getId().equals(technician.getId())
+                && (current == RequestStatus.ASSIGNED || current == RequestStatus.IN_PROGRESS);
+        if (sameTechnician) {
+            return RequestDetailResponse.from(entity);
+        }
+
+        String note;
+        if (current == RequestStatus.OPEN || current == RequestStatus.REOPENED) {
+            note = "Assigned to " + technician.getName();
+            entity.setStatus(RequestStatus.ASSIGNED);
+            entity.setResolvedAt(null);
+            entity.setClosedAt(null);
+        } else {
+            note = previous == null
+                    ? "Assigned to " + technician.getName()
+                    : "Reassigned from " + previous.getName() + " to " + technician.getName();
+        }
+        entity.setAssignedTo(technician);
+        entity.setUpdatedAt(LocalDateTime.now());
+        Request saved = requestRepository.save(entity);
+        saveHistory(saved, principal, current, saved.getStatus(), note);
+        return RequestDetailResponse.from(saved);
+    }
+
+    private void saveHistory(Request request, AppUserPrincipal actor, RequestStatus oldStatus,
+                             RequestStatus newStatus, String note) {
+        User changedBy = userRepository.getReferenceById(actor.getId());
+        requestHistoryRepository.save(new RequestHistory(request, changedBy, oldStatus, newStatus, note));
     }
 
     private static String escapeLike(String value) {

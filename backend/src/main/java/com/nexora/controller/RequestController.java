@@ -1,5 +1,6 @@
 package com.nexora.controller;
 
+import com.nexora.dto.AssignRequest;
 import com.nexora.dto.CreateRequestRequest;
 import com.nexora.dto.PageResponse;
 import com.nexora.dto.RequestDetailResponse;
@@ -12,6 +13,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -51,5 +53,12 @@ public class RequestController {
     @GetMapping("/{id}")
     public RequestDetailResponse getById(@PathVariable Long id, Authentication authentication) {
         return requestService.getById(id, CurrentUser.require(authentication));
+    }
+
+    @PatchMapping("/{id}/assign")
+    public RequestDetailResponse assign(@PathVariable Long id,
+                                        @Valid @RequestBody AssignRequest request,
+                                        Authentication authentication) {
+        return requestService.assign(id, request, CurrentUser.require(authentication));
     }
 }

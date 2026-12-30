@@ -1,12 +1,21 @@
 package com.nexora.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.nexora.dto.RecurringIssueResponse;
 import com.nexora.dto.ReportSummaryResponse;
+import com.nexora.dto.TechnicianWorkloadResponse;
+import com.nexora.entity.Department;
 import com.nexora.entity.Priority;
 import com.nexora.entity.RequestStatus;
+import com.nexora.entity.Role;
+import com.nexora.entity.User;
+import com.nexora.exception.BadRequestException;
 import com.nexora.repository.RequestRepository;
+import com.nexora.repository.UserRepository;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,11 +29,14 @@ class ReportServiceTest {
     @Mock
     private RequestRepository requestRepository;
 
+    @Mock
+    private UserRepository userRepository;
+
     private ReportService reportService;
 
     @BeforeEach
     void setUp() {
-        reportService = new ReportService(requestRepository);
+        reportService = new ReportService(requestRepository, userRepository);
     }
 
     @Test
@@ -85,6 +97,73 @@ class ReportServiceTest {
                 new ReportSummaryResponse.CategoryCount(3L, "Electrical", "Facilities", 5L),
                 new ReportSummaryResponse.CategoryCount(1L, "Network", "IT", 2L)
         );
+    }
+
+    @Test
+    void workload_listsEveryTechnicianWithCountsByStatus() {
+        User priya = user(2L, "Priya", "priya@example.com", "Facilities");
+        User ravi = user(3L, "Ravi", "ravi@example.com", null);
+        when(userRepository.findAllByRoleOrderByNameAsc(Role.TECHNICIAN)).thenReturn(List.of(priya, ravi));
+        when(requestRepository.countByTechnicianAndStatus()).thenReturn(List.of(
+                new Object[]{2L, RequestStatus.ASSIGNED, 2L},
+                new Object[]{2L, RequestStatus.IN_PROGRESS, 1L},
+                new Object[]{2L, RequestStatus.REOPENED, 1L},
+                new Object[]{2L, RequestStatus.RESOLVED, 3L},
+                new Object[]{2L, RequestStatus.CLOSED, 4L}
+        ));
+
+        List<TechnicianWorkloadResponse> workload = reportService.workload();
+
+        assertThat(workload).hasSize(2);
+        TechnicianWorkloadResponse first = workload.get(0);
+        assertThat(first.technicianId()).isEqualTo(2L);
+        assertThat(first.name()).isEqualTo("Priya");
+        assertThat(first.departmentName()).isEqualTo("Facilities");
+        assertThat(first.totalAssigned()).isEqualTo(11);
+        assertThat(first.active()).isEqualTo(4);
+        assertThat(first.assigned()).isEqualTo(2);
+        assertThat(first.inProgress()).isEqualTo(1);
+        assertThat(first.resolved()).isEqualTo(3);
+        assertThat(first.closed()).isEqualTo(4);
+
+        TechnicianWorkloadResponse second = workload.get(1);
+        assertThat(second.technicianId()).isEqualTo(3L);
+        assertThat(second.departmentName()).isNull();
+        assertThat(second.totalAssigned()).isZero();
+        assertThat(second.active()).isZero();
+    }
+
+    @Test
+    void recurring_mapsGroupedRows() {
+        when(requestRepository.findRecurringIssues(2)).thenReturn(List.of(
+                new Object[]{3L, "Electrical", "Facilities", "Lab 2", 4L},
+                new Object[]{1L, "Network", "IT", "Library", 2L}
+        ));
+
+        List<RecurringIssueResponse> result = reportService.recurring(2);
+
+        assertThat(result).containsExactly(
+                new RecurringIssueResponse(3L, "Electrical", "Facilities", "Lab 2", 4L),
+                new RecurringIssueResponse(1L, "Network", "IT", "Library", 2L)
+        );
+        verify(requestRepository).findRecurringIssues(2);
+    }
+
+    @Test
+    void recurring_rejectsNonPositiveMinimum() {
+        assertThatThrownBy(() -> reportService.recurring(0))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("minCount");
+        verify(requestRepository, org.mockito.Mockito.never()).findRecurringIssues(0);
+    }
+
+    private static User user(Long id, String name, String email, String departmentName) {
+        User user = new User(name, email, "hash", Role.TECHNICIAN);
+        user.setId(id);
+        if (departmentName != null) {
+            user.setDepartment(new Department(departmentName));
+        }
+        return user;
     }
 
     private static java.util.Map<String, Long> expectedStatuses(long open, long assigned, long inProgress,

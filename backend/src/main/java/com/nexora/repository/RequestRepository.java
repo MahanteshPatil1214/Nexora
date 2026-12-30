@@ -34,4 +34,13 @@ public interface RequestRepository extends JpaRepository<Request, Long>, JpaSpec
             + "from Request r group by r.category.id, r.category.name, r.category.department.name "
             + "order by count(r) desc, r.category.name asc")
     List<Object[]> countByCategory();
+
+    @Query("select r.assignedTo.id, r.status, count(r) from Request r "
+            + "where r.assignedTo is not null group by r.assignedTo.id, r.status")
+    List<Object[]> countByTechnicianAndStatus();
+
+    @Query("select r.category.id, r.category.name, r.category.department.name, r.location, count(r) "
+            + "from Request r group by r.category.id, r.category.name, r.category.department.name, r.location "
+            + "having count(r) >= :minCount order by count(r) desc, r.category.name asc, r.location asc")
+    List<Object[]> findRecurringIssues(@Param("minCount") long minCount);
 }

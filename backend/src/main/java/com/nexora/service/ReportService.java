@@ -1,12 +1,19 @@
 package com.nexora.service;
 
+import com.nexora.dto.RecurringIssueResponse;
 import com.nexora.dto.ReportSummaryResponse;
 import com.nexora.dto.ReportSummaryResponse.CategoryCount;
+import com.nexora.dto.TechnicianWorkloadResponse;
 import com.nexora.entity.Priority;
 import com.nexora.entity.RequestStatus;
+import com.nexora.entity.Role;
+import com.nexora.entity.User;
+import com.nexora.exception.BadRequestException;
 import com.nexora.repository.RequestRepository;
+import com.nexora.repository.UserRepository;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,9 +24,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class ReportService {
 
     private final RequestRepository requestRepository;
+    private final UserRepository userRepository;
 
-    public ReportService(RequestRepository requestRepository) {
+    public ReportService(RequestRepository requestRepository, UserRepository userRepository) {
         this.requestRepository = requestRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -56,5 +65,57 @@ public class ReportService {
         }
 
         return new ReportSummaryResponse(total, byStatus, byPriority, byCategory);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TechnicianWorkloadResponse> workload() {
+        // technicianId -> status -> count
+        Map<Long, Map<RequestStatus, Long>> counts = new HashMap<>();
+        for (Object[] row : requestRepository.countByTechnicianAndStatus()) {
+            Long technicianId = ((Number) row[0]).longValue();
+            RequestStatus status = (RequestStatus) row[1];
+            long count = ((Number) row[2]).longValue();
+            counts.computeIfAbsent(technicianId, id -> new EnumMap<>(RequestStatus.class)).put(status, count);
+        }
+
+        List<TechnicianWorkloadResponse> result = new ArrayList<>();
+        for (User technician : userRepository.findAllByRoleOrderByNameAsc(Role.TECHNICIAN)) {
+            Map<RequestStatus, Long> byStatus = counts.getOrDefault(technician.getId(), Map.of());
+            long assigned = byStatus.getOrDefault(RequestStatus.ASSIGNED, 0L);
+            long inProgress = byStatus.getOrDefault(RequestStatus.IN_PROGRESS, 0L);
+            long reopened = byStatus.getOrDefault(RequestStatus.REOPENED, 0L);
+            long resolved = byStatus.getOrDefault(RequestStatus.RESOLVED, 0L);
+            long closed = byStatus.getOrDefault(RequestStatus.CLOSED, 0L);
+            long total = byStatus.values().stream().mapToLong(Long::longValue).sum();
+            result.add(new TechnicianWorkloadResponse(
+                    technician.getId(),
+                    technician.getName(),
+                    technician.getEmail(),
+                    technician.getDepartment() != null ? technician.getDepartment().getName() : null,
+                    total,
+                    assigned + inProgress + reopened,
+                    assigned,
+                    inProgress,
+                    resolved,
+                    closed));
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<RecurringIssueResponse> recurring(long minCount) {
+        if (minCount < 1) {
+            throw new BadRequestException("minCount must be 1 or greater");
+        }
+        List<RecurringIssueResponse> result = new ArrayList<>();
+        for (Object[] row : requestRepository.findRecurringIssues(minCount)) {
+            result.add(new RecurringIssueResponse(
+                    ((Number) row[0]).longValue(),
+                    (String) row[1],
+                    (String) row[2],
+                    (String) row[3],
+                    ((Number) row[4]).longValue()));
+        }
+        return result;
     }
 }

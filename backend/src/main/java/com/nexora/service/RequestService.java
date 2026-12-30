@@ -234,6 +234,7 @@ public class RequestService {
             entity.setClosedAt(null);
         }
         Request saved = requestRepository.save(entity);
+        saveHistory(saved, principal, from, to, note);
         return RequestDetailResponse.from(saved);
     }
 

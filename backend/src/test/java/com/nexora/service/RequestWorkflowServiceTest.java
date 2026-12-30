@@ -1,9 +1,11 @@
 package com.nexora.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.nexora.dto.AssignRequest;
@@ -19,6 +21,8 @@ import com.nexora.entity.RequestHistory;
 import com.nexora.entity.RequestStatus;
 import com.nexora.entity.Role;
 import com.nexora.entity.User;
+import com.nexora.exception.BadRequestException;
+import com.nexora.exception.ResourceNotFoundException;
 import com.nexora.repository.CategoryRepository;
 import com.nexora.repository.RequestHistoryRepository;
 import com.nexora.repository.RequestRepository;
@@ -33,6 +37,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 
 /**
  * Allowed transitions, actor rules, notes and history through RequestService.
@@ -351,6 +356,276 @@ class RequestWorkflowServiceTest {
         assertThat(secondEntry.oldStatus()).isEqualTo(RequestStatus.OPEN);
         assertThat(secondEntry.newStatus()).isEqualTo(RequestStatus.ASSIGNED);
         assertThat(secondEntry.changedByRole()).isEqualTo(Role.ADMIN);
+    }
+
+    // ------------------------------------------------------------
+    // Blocked transitions
+    // ------------------------------------------------------------
+
+    @Test
+    void updateStatus_rejectsTransitionNotInTheTable() {
+        Request request = request(RequestStatus.OPEN, requester, null);
+        stubRequest(request);
+
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.RESOLVED, "Done"), principal(admin)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Invalid status transition");
+
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.OPEN);
+        verify(requestRepository, never()).save(any(Request.class));
+        verify(requestHistoryRepository, never()).save(any(RequestHistory.class));
+    }
+
+    @Test
+    void updateStatus_rejectsSkippingStepsAndMovingBackwards() {
+        Request open = request(RequestStatus.OPEN, requester, null);
+        stubRequest(open);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.IN_PROGRESS, null), principal(technician)))
+                .isInstanceOf(BadRequestException.class);
+
+        Request closed = request(RequestStatus.CLOSED, requester, technician);
+        stubRequest(closed);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.OPEN, null), principal(admin)))
+                .isInstanceOf(BadRequestException.class);
+
+        verify(requestRepository, never()).save(any(Request.class));
+    }
+
+    @Test
+    void updateStatus_rejectsUnchangedStatus() {
+        Request request = request(RequestStatus.OPEN, requester, null);
+        stubRequest(request);
+
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.OPEN, null), principal(admin)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("already in status");
+
+        verify(requestRepository, never()).save(any(Request.class));
+    }
+
+    @Test
+    void updateStatus_rejectsMovingToAssignedThroughStatusEndpoint() {
+        Request request = request(RequestStatus.OPEN, requester, null);
+        stubRequest(request);
+
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.ASSIGNED, null), principal(admin)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("/assign");
+
+        verify(requestRepository, never()).save(any(Request.class));
+    }
+
+    @Test
+    void updateStatus_rejectsActorWithWrongRole() {
+        Request open = request(RequestStatus.OPEN, requester, null);
+        stubRequest(open);
+        // Only admins can reject.
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.REJECTED, "Not valid"), principal(requester)))
+                .isInstanceOf(AccessDeniedException.class);
+        // Only requesters can cancel; technician and admin cannot.
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.CANCELLED, null), principal(technician)))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.CANCELLED, null), principal(admin)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        Request assigned = request(RequestStatus.ASSIGNED, requester, technician);
+        stubRequest(assigned);
+        // Only the assigned technician can start work; admin cannot.
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.IN_PROGRESS, null), principal(admin)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        Request inProgress = request(RequestStatus.IN_PROGRESS, requester, technician);
+        stubRequest(inProgress);
+        // Only technicians can resolve; requester cannot.
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.RESOLVED, "Fixed it"), principal(requester)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        Request resolved = request(RequestStatus.RESOLVED, requester, technician);
+        stubRequest(resolved);
+        // Admins cannot close or reopen on the requester's behalf.
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.CLOSED, null), principal(admin)))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.REOPENED, "Still broken"), principal(admin)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(requestRepository, never()).save(any(Request.class));
+        verify(requestHistoryRepository, never()).save(any(RequestHistory.class));
+    }
+
+    @Test
+    void updateStatus_rejectsRequesterWhoDoesNotOwnTheRequest() {
+        Request open = request(RequestStatus.OPEN, requester, null);
+        stubRequest(open);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.CANCELLED, null), principal(otherRequester)))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("requester who created");
+
+        Request resolved = request(RequestStatus.RESOLVED, requester, technician);
+        stubRequest(resolved);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.CLOSED, null), principal(otherRequester)))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.REOPENED, "Still broken"), principal(otherRequester)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(requestRepository, never()).save(any(Request.class));
+        verify(requestHistoryRepository, never()).save(any(RequestHistory.class));
+    }
+
+    @Test
+    void updateStatus_rejectsTechnicianWhoIsNotAssigned() {
+        Request assigned = request(RequestStatus.ASSIGNED, requester, technician);
+        stubRequest(assigned);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.IN_PROGRESS, null), principal(otherTechnician)))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("technician assigned");
+
+        Request inProgress = request(RequestStatus.IN_PROGRESS, requester, technician);
+        stubRequest(inProgress);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.RESOLVED, "Fixed it"), principal(otherTechnician)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        Request unassigned = request(RequestStatus.ASSIGNED, requester, null);
+        stubRequest(unassigned);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.IN_PROGRESS, null), principal(technician)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(requestRepository, never()).save(any(Request.class));
+        verify(requestHistoryRepository, never()).save(any(RequestHistory.class));
+    }
+
+    @Test
+    void updateStatus_requiresNoteToResolveReopenAndReject() {
+        Request inProgress = request(RequestStatus.IN_PROGRESS, requester, technician);
+        stubRequest(inProgress);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.RESOLVED, null), principal(technician)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Resolution notes");
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.RESOLVED, "   "), principal(technician)))
+                .isInstanceOf(BadRequestException.class);
+
+        Request resolved = request(RequestStatus.RESOLVED, requester, technician);
+        stubRequest(resolved);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.REOPENED, "  "), principal(requester)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("reopen");
+
+        Request open = request(RequestStatus.OPEN, requester, null);
+        stubRequest(open);
+        assertThatThrownBy(() -> requestService.updateStatus(24L,
+                new StatusUpdateRequest(RequestStatus.REJECTED, null), principal(admin)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("reject");
+
+        verify(requestRepository, never()).save(any(Request.class));
+        verify(requestHistoryRepository, never()).save(any(RequestHistory.class));
+    }
+
+    @Test
+    void assign_rejectsNonAdmin() {
+        assertThatThrownBy(() -> requestService.assign(24L, new AssignRequest(20L), principal(requester)))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("Only admins");
+        assertThatThrownBy(() -> requestService.assign(24L, new AssignRequest(20L), principal(technician)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(requestRepository, requestHistoryRepository);
+    }
+
+    @Test
+    void assign_rejectsNonTechnicianOrInactiveTechnician() {
+        Request request = request(RequestStatus.OPEN, requester, null);
+        stubRequest(request);
+        when(userRepository.findById(10L)).thenReturn(Optional.of(requester));
+
+        assertThatThrownBy(() -> requestService.assign(24L, new AssignRequest(10L), principal(admin)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("active technician");
+
+        User inactive = user(22L, "Inactive Tech", Role.TECHNICIAN);
+        inactive.setActive(false);
+        when(userRepository.findById(22L)).thenReturn(Optional.of(inactive));
+
+        assertThatThrownBy(() -> requestService.assign(24L, new AssignRequest(22L), principal(admin)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("active technician");
+
+        when(userRepository.findById(404L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> requestService.assign(24L, new AssignRequest(404L), principal(admin)))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("Technician not found");
+
+        verify(requestRepository, never()).save(any(Request.class));
+        verify(requestHistoryRepository, never()).save(any(RequestHistory.class));
+    }
+
+    @Test
+    void assign_rejectsRequestsInFinalStatuses() {
+        for (RequestStatus closedStatus : List.of(RequestStatus.RESOLVED, RequestStatus.CLOSED,
+                RequestStatus.REJECTED, RequestStatus.CANCELLED)) {
+            Request request = request(closedStatus, requester, technician);
+            stubRequest(request);
+            when(userRepository.findById(20L)).thenReturn(Optional.of(technician));
+
+            assertThatThrownBy(() -> requestService.assign(24L, new AssignRequest(20L), principal(admin)))
+                    .isInstanceOf(BadRequestException.class)
+                    .hasMessageContaining("Cannot assign");
+        }
+
+        verify(requestRepository, never()).save(any(Request.class));
+        verify(requestHistoryRepository, never()).save(any(RequestHistory.class));
+    }
+
+    @Test
+    void updatePriority_rejectsNonAdmin() {
+        assertThatThrownBy(() -> requestService.updatePriority(24L,
+                new PriorityUpdateRequest(Priority.CRITICAL), principal(technician)))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("Only admins");
+
+        verifyNoInteractions(requestRepository);
+    }
+
+    @Test
+    void getHistory_rejectsUserWhoCannotViewRequest() {
+        Request request = request(RequestStatus.OPEN, requester, null);
+        when(requestRepository.findById(24L)).thenReturn(Optional.of(request));
+
+        assertThatThrownBy(() -> requestService.getHistory(24L, principal(otherRequester)))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> requestService.getHistory(24L, principal(technician)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(requestHistoryRepository);
+    }
+
+    @Test
+    void getHistory_throwsNotFoundWhenRequestIsMissing() {
+        when(requestRepository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> requestService.getHistory(404L, principal(admin)))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("Request not found");
     }
 
     // ------------------------------------------------------------

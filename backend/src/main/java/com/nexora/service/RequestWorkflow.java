@@ -54,4 +54,19 @@ public final class RequestWorkflow {
     public static boolean isAllowed(RequestStatus from, RequestStatus to) {
         return requiredRole(from, to).isPresent();
     }
+
+    /**
+     * Transitions that must carry a note: resolution notes when resolving and
+     * a reason when reopening (added with the reopen rules).
+     */
+    public static boolean requiresNote(RequestStatus to) {
+        return to == RequestStatus.RESOLVED;
+    }
+
+    public static String noteRequirementMessage(RequestStatus to) {
+        return switch (to) {
+            case RESOLVED -> "Resolution notes are required to resolve a request";
+            default -> null;
+        };
+    }
 }

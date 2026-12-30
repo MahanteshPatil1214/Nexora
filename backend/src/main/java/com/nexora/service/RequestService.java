@@ -214,8 +214,18 @@ public class RequestService {
         }
         checkActorOwnership(entity, from, to, principal);
 
+        String note = trimToNull(request.note());
+        if (RequestWorkflow.requiresNote(to) && note == null) {
+            throw new BadRequestException(RequestWorkflow.noteRequirementMessage(to));
+        }
+
+        LocalDateTime now = LocalDateTime.now();
         entity.setStatus(to);
-        entity.setUpdatedAt(LocalDateTime.now());
+        entity.setUpdatedAt(now);
+        if (to == RequestStatus.RESOLVED) {
+            entity.setResolutionNotes(note);
+            entity.setResolvedAt(now);
+        }
         Request saved = requestRepository.save(entity);
         return RequestDetailResponse.from(saved);
     }
@@ -247,6 +257,14 @@ public class RequestService {
                              RequestStatus newStatus, String note) {
         User changedBy = userRepository.getReferenceById(actor.getId());
         requestHistoryRepository.save(new RequestHistory(request, changedBy, oldStatus, newStatus, note));
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private static String escapeLike(String value) {

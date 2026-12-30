@@ -2,6 +2,7 @@ package com.nexora.controller;
 
 import com.nexora.dto.AssignRequest;
 import com.nexora.dto.CreateRequestRequest;
+import com.nexora.dto.HistoryEntryResponse;
 import com.nexora.dto.PageResponse;
 import com.nexora.dto.PriorityUpdateRequest;
 import com.nexora.dto.RequestDetailResponse;
@@ -12,6 +13,7 @@ import com.nexora.entity.RequestStatus;
 import com.nexora.security.CurrentUser;
 import com.nexora.service.RequestService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -55,6 +57,11 @@ public class RequestController {
     @GetMapping("/{id}")
     public RequestDetailResponse getById(@PathVariable Long id, Authentication authentication) {
         return requestService.getById(id, CurrentUser.require(authentication));
+    }
+
+    @GetMapping("/{id}/history")
+    public List<HistoryEntryResponse> getHistory(@PathVariable Long id, Authentication authentication) {
+        return requestService.getHistory(id, CurrentUser.require(authentication));
     }
 
     @PatchMapping("/{id}/assign")

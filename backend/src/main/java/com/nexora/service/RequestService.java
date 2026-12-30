@@ -2,6 +2,7 @@ package com.nexora.service;
 
 import com.nexora.dto.AssignRequest;
 import com.nexora.dto.CreateRequestRequest;
+import com.nexora.dto.HistoryEntryResponse;
 import com.nexora.dto.PageResponse;
 import com.nexora.dto.PriorityUpdateRequest;
 import com.nexora.dto.RequestDetailResponse;
@@ -125,6 +126,16 @@ public class RequestService {
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
         Page<Request> result = requestRepository.findAll(Specification.allOf(specs), pageable);
         return PageResponse.from(result, RequestSummaryResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoryEntryResponse> getHistory(Long id, AppUserPrincipal principal) {
+        Request request = requestRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Request not found: " + id));
+        requestAccess.checkCanView(request, principal);
+        return requestHistoryRepository.findByRequestIdOrderByChangedAtAscIdAsc(id).stream()
+                .map(HistoryEntryResponse::from)
+                .toList();
     }
 
     /**

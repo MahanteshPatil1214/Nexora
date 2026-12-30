@@ -10,6 +10,8 @@ import com.nexora.repository.AttachmentRepository;
 import com.nexora.repository.RequestRepository;
 import com.nexora.repository.UserRepository;
 import com.nexora.security.AppUserPrincipal;
+import java.util.List;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -65,5 +67,34 @@ public class AttachmentService {
             fileStorageService.delete(stored.storedName());
             throw ex;
         }
+    }
+
+    /**
+     * Lists the attachments of a request for users allowed to view it.
+     */
+    @Transactional(readOnly = true)
+    public List<AttachmentResponse> list(Long requestId, AppUserPrincipal principal) {
+        Request request = requestRepository.findDetailedById(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Request not found: " + requestId));
+        requestAccess.checkCanView(request, principal);
+        return attachmentRepository.findByRequestIdOrderByCreatedAtAscIdAsc(requestId).stream()
+                .map(AttachmentResponse::from)
+                .toList();
+    }
+
+    /**
+     * Loads an attachment file after checking that the caller may view the
+     * request the file belongs to.
+     */
+    @Transactional(readOnly = true)
+    public DownloadedAttachment download(Long attachmentId, AppUserPrincipal principal) {
+        Attachment attachment = attachmentRepository.findDetailedById(attachmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Attachment not found: " + attachmentId));
+        requestAccess.checkCanView(attachment.getRequest(), principal);
+        Resource resource = fileStorageService.load(attachment.getStoredPath());
+        return new DownloadedAttachment(attachment.getFileName(), attachment.getContentType(), resource);
+    }
+
+    public record DownloadedAttachment(String fileName, String contentType, Resource resource) {
     }
 }

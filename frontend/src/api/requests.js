@@ -1,5 +1,10 @@
 import api from './client.js'
 
+export async function listRequests(params = {}) {
+  const { data } = await api.get('/requests', { params })
+  return data
+}
+
 export async function createRequest(payload) {
   const { data } = await api.post('/requests', payload)
   return data

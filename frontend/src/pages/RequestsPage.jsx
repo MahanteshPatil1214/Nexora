@@ -28,12 +28,30 @@ const PRIORITY_OPTIONS = [
 const selectClass =
   'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200'
 
+const PAGE_SIZE = 10
+
+function pageItems(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index)
+  }
+  const items = [0]
+  const start = Math.max(1, currentPage - 1)
+  const end = Math.min(totalPages - 2, currentPage + 1)
+  if (start > 1) items.push('start-ellipsis')
+  for (let index = start; index <= end; index += 1) items.push(index)
+  if (end < totalPages - 2) items.push('end-ellipsis')
+  items.push(totalPages - 1)
+  return items
+}
+
 export default function RequestsPage({ mode }) {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const status = searchParams.get('status') || ''
   const priority = searchParams.get('priority') || ''
   const q = searchParams.get('q') || ''
+  const rawPage = Number.parseInt(searchParams.get('page') || '0', 10)
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 0
 
   const [searchInput, setSearchInput] = useState(q)
   const [result, setResult] = useState(null)
@@ -83,17 +101,33 @@ export default function RequestsPage({ mode }) {
     setSearchParams({}, { replace: true })
   }
 
+  function goToPage(nextPage) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (nextPage > 0) next.set('page', String(nextPage))
+      else next.delete('page')
+      return next
+    })
+  }
+
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError('')
-    const params = { page: 0, size: 100 }
+    const params = { page, size: PAGE_SIZE }
     if (status) params.status = status
     if (priority) params.priority = priority
     if (q) params.q = q
     listRequests(params)
       .then((data) => {
-        if (!cancelled) setResult(data)
+        if (cancelled) return
+        if (data.totalPages > 0 && page >= data.totalPages) {
+          // The current page disappeared (for example after data changed);
+          // jump back to the last page that still exists.
+          goToPage(data.totalPages - 1)
+          return
+        }
+        setResult(data)
       })
       .catch((err) => {
         if (!cancelled) setError(getApiError(err, 'Unable to load requests.'))
@@ -104,7 +138,8 @@ export default function RequestsPage({ mode }) {
     return () => {
       cancelled = true
     }
-  }, [mode, status, priority, q])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, status, priority, q, page])
 
   const isRequester = user?.role === 'REQUESTER'
   const isAdmin = user?.role === 'ADMIN'
@@ -300,8 +335,61 @@ export default function RequestsPage({ mode }) {
               </tbody>
             </table>
           </div>
-          <div className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
-            Showing {requests.length} of {result?.totalElements ?? requests.length} requests
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+            <p className="text-xs text-slate-500">
+              Showing{' '}
+              <span className="font-semibold text-slate-700">
+                {(result?.page ?? 0) * (result?.size ?? PAGE_SIZE) + 1}–
+                {Math.min(
+                  ((result?.page ?? 0) + 1) * (result?.size ?? PAGE_SIZE),
+                  result?.totalElements ?? requests.length,
+                )}
+              </span>{' '}
+              of <span className="font-semibold text-slate-700">{result?.totalElements ?? requests.length}</span>{' '}
+              requests
+            </p>
+
+            {(result?.totalPages ?? 0) > 1 && (
+              <nav className="flex flex-wrap items-center gap-1" aria-label="Pagination">
+                <button
+                  type="button"
+                  onClick={() => goToPage(page - 1)}
+                  disabled={result.first}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                {pageItems(page, result.totalPages).map((item) =>
+                  typeof item === 'number' ? (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => goToPage(item)}
+                      aria-current={item === page ? 'page' : undefined}
+                      className={`min-w-8 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                        item === page
+                          ? 'bg-indigo-600 text-white'
+                          : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {item + 1}
+                    </button>
+                  ) : (
+                    <span key={item} className="px-1 text-xs text-slate-400" aria-hidden="true">
+                      …
+                    </span>
+                  ),
+                )}
+                <button
+                  type="button"
+                  onClick={() => goToPage(page + 1)}
+                  disabled={result.last}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </nav>
+            )}
           </div>
         </div>
       )}

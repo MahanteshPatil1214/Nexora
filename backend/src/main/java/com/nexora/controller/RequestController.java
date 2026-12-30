@@ -1,7 +1,11 @@
 package com.nexora.controller;
 
 import com.nexora.dto.CreateRequestRequest;
+import com.nexora.dto.PageResponse;
 import com.nexora.dto.RequestDetailResponse;
+import com.nexora.dto.RequestSummaryResponse;
+import com.nexora.entity.Priority;
+import com.nexora.entity.RequestStatus;
 import com.nexora.security.CurrentUser;
 import com.nexora.service.RequestService;
 import jakarta.validation.Valid;
@@ -12,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,6 +35,16 @@ public class RequestController {
     public RequestDetailResponse create(@Valid @RequestBody CreateRequestRequest request,
                                         Authentication authentication) {
         return requestService.create(request, CurrentUser.require(authentication));
+    }
+
+    @GetMapping
+    public PageResponse<RequestSummaryResponse> list(
+            @RequestParam(required = false) RequestStatus status,
+            @RequestParam(required = false) Priority priority,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return requestService.list(status, priority, q, page, size);
     }
 
     @GetMapping("/{id}")

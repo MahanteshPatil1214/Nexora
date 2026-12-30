@@ -2,16 +2,24 @@ package com.nexora.repository;
 
 import com.nexora.entity.Request;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface RequestRepository extends JpaRepository<Request, Long> {
+public interface RequestRepository extends JpaRepository<Request, Long>, JpaSpecificationExecutor<Request> {
 
     Optional<Request> findByRequestNo(String requestNo);
 
     @EntityGraph(attributePaths = {"category", "category.department", "createdBy", "assignedTo"})
     @Query("select r from Request r where r.id = :id")
     Optional<Request> findDetailedById(@Param("id") Long id);
+
+    @Override
+    @EntityGraph(attributePaths = {"category", "createdBy", "assignedTo"})
+    Page<Request> findAll(Specification<Request> spec, Pageable pageable);
 }

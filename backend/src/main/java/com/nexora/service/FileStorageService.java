@@ -8,7 +8,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Locale;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -42,22 +41,52 @@ public class FileStorageService {
         if (file.getSize() > maxFileSizeBytes) {
             throw new PayloadTooLargeException("File size must not exceed 5 MB");
         }
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Failed to read uploaded file", ex);
+        }
+        ImageType imageType = detectImageType(bytes);
+        if (imageType == null) {
+            throw new BadRequestException("Only JPG and PNG images are allowed");
+        }
+
         String originalName = sanitizeFilename(file.getOriginalFilename());
-        String extension = extensionOf(originalName);
-        String storedName = UUID.randomUUID() + "." + extension;
+        String storedName = UUID.randomUUID() + "." + imageType.extension();
         try {
             Files.createDirectories(root);
-            Path target = resolveSafely(storedName);
-            try (var in = file.getInputStream()) {
-                Files.copy(in, target);
-            }
-            String contentType = file.getContentType() != null
-                    ? file.getContentType()
-                    : "application/octet-stream";
-            return new StoredFile(storedName, originalName, contentType, file.getSize());
+            Files.write(resolveSafely(storedName), bytes);
         } catch (IOException ex) {
             throw new UncheckedIOException("Failed to store uploaded file", ex);
         }
+        return new StoredFile(storedName, originalName, imageType.contentType(), bytes.length);
+    }
+
+    /**
+     * Checks the file signature (magic bytes), not the extension or the
+     * content type header sent by the browser, so renamed or forged files are
+     * rejected.
+     */
+    private static ImageType detectImageType(byte[] bytes) {
+        if (bytes.length >= 3
+                && (bytes[0] & 0xFF) == 0xFF
+                && (bytes[1] & 0xFF) == 0xD8
+                && (bytes[2] & 0xFF) == 0xFF) {
+            return ImageType.JPEG;
+        }
+        if (bytes.length >= 8
+                && (bytes[0] & 0xFF) == 0x89
+                && bytes[1] == 0x50
+                && bytes[2] == 0x4E
+                && bytes[3] == 0x47
+                && bytes[4] == 0x0D
+                && bytes[5] == 0x0A
+                && bytes[6] == 0x1A
+                && bytes[7] == 0x0A) {
+            return ImageType.PNG;
+        }
+        return null;
     }
 
     public Resource load(String storedName) {
@@ -105,16 +134,25 @@ public class FileStorageService {
         return name.length() > 200 ? name.substring(0, 200) : name;
     }
 
-    private static String extensionOf(String filename) {
-        int dot = filename.lastIndexOf('.');
-        if (dot >= 0 && dot < filename.length() - 1) {
-            String ext = filename.substring(dot + 1).toLowerCase(Locale.ROOT)
-                    .replaceAll("[^a-z0-9]", "");
-            if (!ext.isEmpty() && ext.length() <= 10) {
-                return ext;
-            }
+    private enum ImageType {
+        JPEG("jpg", "image/jpeg"),
+        PNG("png", "image/png");
+
+        private final String extension;
+        private final String contentType;
+
+        ImageType(String extension, String contentType) {
+            this.extension = extension;
+            this.contentType = contentType;
         }
-        return "bin";
+
+        String extension() {
+            return extension;
+        }
+
+        String contentType() {
+            return contentType;
+        }
     }
 
     public record StoredFile(String storedName, String fileName, String contentType, long sizeBytes) {

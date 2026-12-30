@@ -62,4 +62,11 @@ public class RequestService {
         requestHistoryRepository.save(new RequestHistory(saved, creator, null, RequestStatus.OPEN, "Request created"));
         return RequestDetailResponse.from(saved);
     }
+
+    @Transactional(readOnly = true)
+    public RequestDetailResponse getById(Long id) {
+        Request request = requestRepository.findDetailedById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Request not found: " + id));
+        return RequestDetailResponse.from(request);
+    }
 }

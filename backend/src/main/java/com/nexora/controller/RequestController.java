@@ -7,6 +7,8 @@ import com.nexora.service.RequestService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,5 +30,10 @@ public class RequestController {
     public RequestDetailResponse create(@Valid @RequestBody CreateRequestRequest request,
                                         Authentication authentication) {
         return requestService.create(request, CurrentUser.require(authentication));
+    }
+
+    @GetMapping("/{id}")
+    public RequestDetailResponse getById(@PathVariable Long id) {
+        return requestService.getById(id);
     }
 }

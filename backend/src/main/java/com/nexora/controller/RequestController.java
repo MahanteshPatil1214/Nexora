@@ -43,12 +43,13 @@ public class RequestController {
             @RequestParam(required = false) Priority priority,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return requestService.list(status, priority, q, page, size);
+            @RequestParam(defaultValue = "10") int size,
+            Authentication authentication) {
+        return requestService.list(status, priority, q, page, size, CurrentUser.require(authentication));
     }
 
     @GetMapping("/{id}")
-    public RequestDetailResponse getById(@PathVariable Long id) {
-        return requestService.getById(id);
+    public RequestDetailResponse getById(@PathVariable Long id, Authentication authentication) {
+        return requestService.getById(id, CurrentUser.require(authentication));
     }
 }

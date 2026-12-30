@@ -38,17 +38,20 @@ public class RequestService {
     private final UserRepository userRepository;
     private final RequestHistoryRepository requestHistoryRepository;
     private final RequestNumberGenerator requestNumberGenerator;
+    private final RequestAccess requestAccess;
 
     public RequestService(RequestRepository requestRepository,
                           CategoryRepository categoryRepository,
                           UserRepository userRepository,
                           RequestHistoryRepository requestHistoryRepository,
-                          RequestNumberGenerator requestNumberGenerator) {
+                          RequestNumberGenerator requestNumberGenerator,
+                          RequestAccess requestAccess) {
         this.requestRepository = requestRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
         this.requestHistoryRepository = requestHistoryRepository;
         this.requestNumberGenerator = requestNumberGenerator;
+        this.requestAccess = requestAccess;
     }
 
     @Transactional
@@ -78,15 +81,16 @@ public class RequestService {
     }
 
     @Transactional(readOnly = true)
-    public RequestDetailResponse getById(Long id) {
+    public RequestDetailResponse getById(Long id, AppUserPrincipal principal) {
         Request request = requestRepository.findDetailedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Request not found: " + id));
+        requestAccess.checkCanView(request, principal);
         return RequestDetailResponse.from(request);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<RequestSummaryResponse> list(RequestStatus status, Priority priority, String q,
-                                                    int page, int size) {
+                                                    int page, int size, AppUserPrincipal principal) {
         if (page < 0) {
             throw new BadRequestException("page must be 0 or greater");
         }
@@ -95,6 +99,9 @@ public class RequestService {
         }
 
         List<Specification<Request>> specs = new ArrayList<>();
+        // Only rows the caller is allowed to see: all for admin, assigned for
+        // technicians, own requests for requesters.
+        specs.add(requestAccess.visibilitySpec(principal));
         if (status != null) {
             specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
         }

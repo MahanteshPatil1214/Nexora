@@ -4,6 +4,7 @@ import com.nexora.dto.DepartmentRequest;
 import com.nexora.dto.DepartmentResponse;
 import com.nexora.entity.Department;
 import com.nexora.exception.ConflictException;
+import com.nexora.exception.ResourceNotFoundException;
 import com.nexora.repository.DepartmentRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -33,5 +34,17 @@ public class DepartmentService {
         }
         Department saved = departmentRepository.save(new Department(name));
         return DepartmentResponse.from(saved);
+    }
+
+    @Transactional
+    public DepartmentResponse update(Long id, DepartmentRequest request) {
+        Department department = departmentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found: " + id));
+        String name = request.name().trim();
+        if (!department.getName().equalsIgnoreCase(name) && departmentRepository.existsByNameIgnoreCase(name)) {
+            throw new ConflictException("Department already exists: " + name);
+        }
+        department.setName(name);
+        return DepartmentResponse.from(departmentRepository.save(department));
     }
 }

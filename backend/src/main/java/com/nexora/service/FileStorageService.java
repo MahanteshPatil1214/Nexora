@@ -1,5 +1,7 @@
 package com.nexora.service;
 
+import com.nexora.exception.BadRequestException;
+import com.nexora.exception.PayloadTooLargeException;
 import com.nexora.exception.ResourceNotFoundException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -22,15 +24,23 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class FileStorageService {
 
-    private final Path root;
+    public static final long MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024;
 
-    public FileStorageService(@Value("${nexora.uploads.dir:uploads}") String uploadDir) {
+    private final Path root;
+    private final long maxFileSizeBytes;
+
+    public FileStorageService(@Value("${nexora.uploads.dir:uploads}") String uploadDir,
+                              @Value("${nexora.uploads.max-bytes:5242880}") long maxFileSizeBytes) {
         this.root = Paths.get(uploadDir).toAbsolutePath().normalize();
+        this.maxFileSizeBytes = maxFileSizeBytes;
     }
 
     public StoredFile store(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File is required");
+            throw new BadRequestException("File is required");
+        }
+        if (file.getSize() > maxFileSizeBytes) {
+            throw new PayloadTooLargeException("File size must not exceed 5 MB");
         }
         String originalName = sanitizeFilename(file.getOriginalFilename());
         String extension = extensionOf(originalName);

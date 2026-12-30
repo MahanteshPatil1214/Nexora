@@ -75,10 +75,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Malformed or invalid request", request);
     }
 
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ApiError> handleMaxUploadSize(MaxUploadSizeExceededException ex,
-                                                        HttpServletRequest request) {
-        return build(HttpStatus.PAYLOAD_TOO_LARGE, "File size exceeds the maximum allowed size", request);
+    @ExceptionHandler({MaxUploadSizeExceededException.class, PayloadTooLargeException.class})
+    public ResponseEntity<ApiError> handleMaxUploadSize(Exception ex, HttpServletRequest request) {
+        String message = ex instanceof PayloadTooLargeException
+                ? ex.getMessage()
+                : "File size exceeds the maximum allowed size";
+        return build(HttpStatus.PAYLOAD_TOO_LARGE, message, request);
     }
 
     @ExceptionHandler(BadCredentialsException.class)

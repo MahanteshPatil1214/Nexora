@@ -6,6 +6,7 @@ import com.nexora.dto.PageResponse;
 import com.nexora.dto.PriorityUpdateRequest;
 import com.nexora.dto.RequestDetailResponse;
 import com.nexora.dto.RequestSummaryResponse;
+import com.nexora.dto.StatusUpdateRequest;
 import com.nexora.entity.Category;
 import com.nexora.entity.Priority;
 import com.nexora.entity.Request;
@@ -186,6 +187,33 @@ public class RequestService {
             requestRepository.save(entity);
         }
         return RequestDetailResponse.from(entity);
+    }
+
+    /**
+     * Changes the status of a request following the transition table in
+     * {@link RequestWorkflow}. Assignment (-> ASSIGNED) is handled separately
+     * because it also needs a technician.
+     */
+    @Transactional
+    public RequestDetailResponse updateStatus(Long id, StatusUpdateRequest request, AppUserPrincipal principal) {
+        Request entity = requestRepository.findDetailedById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Request not found: " + id));
+
+        RequestStatus from = entity.getStatus();
+        RequestStatus to = request.status();
+        if (from == to) {
+            throw new BadRequestException("Request is already in status " + to);
+        }
+        if (to == RequestStatus.ASSIGNED) {
+            throw new BadRequestException("Requests are assigned through PATCH /api/requests/{id}/assign");
+        }
+        RequestWorkflow.requiredRole(from, to)
+                .orElseThrow(() -> new BadRequestException("Invalid status transition from " + from + " to " + to));
+
+        entity.setStatus(to);
+        entity.setUpdatedAt(LocalDateTime.now());
+        Request saved = requestRepository.save(entity);
+        return RequestDetailResponse.from(saved);
     }
 
     private void saveHistory(Request request, AppUserPrincipal actor, RequestStatus oldStatus,

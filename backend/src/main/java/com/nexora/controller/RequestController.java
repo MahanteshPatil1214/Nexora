@@ -6,6 +6,7 @@ import com.nexora.dto.PageResponse;
 import com.nexora.dto.PriorityUpdateRequest;
 import com.nexora.dto.RequestDetailResponse;
 import com.nexora.dto.RequestSummaryResponse;
+import com.nexora.dto.StatusUpdateRequest;
 import com.nexora.entity.Priority;
 import com.nexora.entity.RequestStatus;
 import com.nexora.security.CurrentUser;
@@ -68,5 +69,12 @@ public class RequestController {
                                                 @Valid @RequestBody PriorityUpdateRequest request,
                                                 Authentication authentication) {
         return requestService.updatePriority(id, request, CurrentUser.require(authentication));
+    }
+
+    @PatchMapping("/{id}/status")
+    public RequestDetailResponse updateStatus(@PathVariable Long id,
+                                              @Valid @RequestBody StatusUpdateRequest request,
+                                              Authentication authentication) {
+        return requestService.updateStatus(id, request, CurrentUser.require(authentication));
     }
 }

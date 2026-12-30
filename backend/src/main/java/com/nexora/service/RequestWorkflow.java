@@ -57,16 +57,19 @@ public final class RequestWorkflow {
 
     /**
      * Transitions that must carry a note: resolution notes when resolving and
-     * a reason when reopening (added with the reopen rules).
+     * a reason when reopening or rejecting. Cancelling needs no note.
      */
     public static boolean requiresNote(RequestStatus to) {
-        return to == RequestStatus.RESOLVED || to == RequestStatus.REOPENED;
+        return to == RequestStatus.RESOLVED
+                || to == RequestStatus.REOPENED
+                || to == RequestStatus.REJECTED;
     }
 
     public static String noteRequirementMessage(RequestStatus to) {
         return switch (to) {
             case RESOLVED -> "Resolution notes are required to resolve a request";
             case REOPENED -> "A reason is required to reopen a request";
+            case REJECTED -> "A reason is required to reject a request";
             default -> null;
         };
     }

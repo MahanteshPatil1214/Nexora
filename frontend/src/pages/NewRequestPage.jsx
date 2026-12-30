@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { listCategories } from '../api/categories.js'
 import { getApiError, getFieldErrors } from '../api/errors.js'
-import { createRequest } from '../api/requests.js'
+import { createRequest, uploadAttachment } from '../api/requests.js'
 
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png']
 
 const inputClass =
   'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200'
@@ -24,6 +26,15 @@ export default function NewRequestPage() {
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [image, setImage] = useState(null)
+  const [imagePreview, setImagePreview] = useState('')
+  const [imageError, setImageError] = useState('')
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview)
+    }
+  }, [imagePreview])
 
   useEffect(() => {
     let cancelled = false
@@ -47,6 +58,38 @@ export default function NewRequestPage() {
       setForm((current) => ({ ...current, [field]: event.target.value }))
       setFieldErrors((current) => ({ ...current, [field]: undefined }))
     }
+  }
+
+  function handleImageChange(event) {
+    const file = event.target.files?.[0] || null
+    setImageError('')
+    if (!file) {
+      setImage(null)
+      setImagePreview('')
+      return
+    }
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setImageError('Only JPG and PNG images are allowed.')
+      event.target.value = ''
+      setImage(null)
+      setImagePreview('')
+      return
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setImageError('Image must be 5 MB or smaller.')
+      event.target.value = ''
+      setImage(null)
+      setImagePreview('')
+      return
+    }
+    setImage(file)
+    setImagePreview(URL.createObjectURL(file))
+  }
+
+  function removeImage() {
+    setImage(null)
+    setImagePreview('')
+    setImageError('')
   }
 
   function validate() {
@@ -81,6 +124,20 @@ export default function NewRequestPage() {
         location: form.location.trim(),
         priority: form.priority,
       })
+      if (image) {
+        try {
+          await uploadAttachment(created.id, image)
+        } catch (uploadError) {
+          navigate(`/requests/${created.id}`, {
+            replace: true,
+            state: {
+              created: true,
+              uploadError: getApiError(uploadError, 'The request was created, but the image upload failed.'),
+            },
+          })
+          return
+        }
+      }
       navigate(`/requests/${created.id}`, { replace: true, state: { created: true } })
     } catch (err) {
       setFieldErrors(getFieldErrors(err))
@@ -200,6 +257,42 @@ export default function NewRequestPage() {
             placeholder="Computer Lab 2"
           />
           {fieldError('location')}
+        </div>
+
+        <div>
+          <label htmlFor="image" className="block text-sm font-medium text-slate-700">
+            Photo <span className="font-normal text-slate-500">(optional, JPG or PNG up to 5 MB)</span>
+          </label>
+          <input
+            id="image"
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={handleImageChange}
+            className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:mr-3 file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
+          />
+          {imageError && <p className="mt-1 text-xs text-red-600">{imageError}</p>}
+          {imagePreview && (
+            <div className="mt-3 flex items-start gap-3 rounded-lg border border-slate-200 p-3">
+              <img
+                src={imagePreview}
+                alt="Selected upload preview"
+                className="h-24 w-24 rounded-lg object-cover"
+              />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="truncate font-medium text-slate-800">{image?.name}</p>
+                <p className="text-xs text-slate-500">
+                  {image ? `${Math.ceil(image.size / 1024)} KB` : ''}
+                </p>
+                <button
+                  type="button"
+                  onClick={removeImage}
+                  className="mt-2 text-xs font-semibold text-red-600 hover:text-red-700"
+                >
+                  Remove image
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-end gap-3 pt-2">

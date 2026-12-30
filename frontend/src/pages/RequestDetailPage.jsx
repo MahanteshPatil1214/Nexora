@@ -5,6 +5,7 @@ import { getRequest } from '../api/requests.js'
 import CommentsSection from '../components/CommentsSection.jsx'
 import HistoryTimeline from '../components/HistoryTimeline.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
+import RequestActions from '../components/RequestActions.jsx'
 import RequestAttachments from '../components/RequestAttachments.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -26,6 +27,7 @@ export default function RequestDetailPage() {
   const [request, setRequest] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [historyVersion, setHistoryVersion] = useState(0)
   const [flash, setFlash] = useState(() => {
     if (location.state?.uploadError) {
       return { type: 'warning', message: location.state.uploadError }
@@ -52,6 +54,12 @@ export default function RequestDetailPage() {
   useEffect(() => {
     load()
   }, [load])
+
+  function handleUpdated(updated, action) {
+    setRequest(updated)
+    setHistoryVersion((value) => value + 1)
+    setFlash({ type: 'success', message: `Status updated: ${action.label}.` })
+  }
 
   const backTo = user?.role === 'TECHNICIAN' ? '/tasks' : '/requests'
 
@@ -138,6 +146,8 @@ export default function RequestDetailPage() {
         </div>
 
         <aside className="space-y-6">
+          <RequestActions request={request} onUpdated={handleUpdated} />
+
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Details</h2>
             <dl className="mt-2">
@@ -163,7 +173,7 @@ export default function RequestDetailPage() {
             </dl>
           </section>
 
-          <HistoryTimeline requestId={request.id} />
+          <HistoryTimeline requestId={request.id} refreshKey={historyVersion} />
         </aside>
       </div>
     </div>

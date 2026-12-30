@@ -32,6 +32,11 @@ export async function downloadAttachment(id) {
   return data
 }
 
+export async function updateStatus(id, status, note) {
+  const { data } = await api.patch(`/requests/${id}/status`, { status, note: note || null })
+  return data
+}
+
 export async function getHistory(requestId) {
   const { data } = await api.get(`/requests/${requestId}/history`)
   return data

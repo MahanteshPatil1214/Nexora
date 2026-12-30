@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import com.nexora.dto.ReportSummaryResponse;
+import com.nexora.entity.Priority;
 import com.nexora.entity.RequestStatus;
 import com.nexora.repository.RequestRepository;
 import java.util.List;
@@ -33,6 +34,8 @@ class ReportServiceTest {
                 new Object[]{RequestStatus.IN_PROGRESS, 2L},
                 new Object[]{RequestStatus.CLOSED, 5L}
         ));
+        when(requestRepository.countByPriority()).thenReturn(List.of());
+        when(requestRepository.countByCategory()).thenReturn(List.of());
 
         ReportSummaryResponse response = reportService.summary();
 
@@ -45,12 +48,43 @@ class ReportServiceTest {
     @Test
     void summary_returnsZerosWhenThereAreNoRequests() {
         when(requestRepository.countByStatus()).thenReturn(List.of());
+        when(requestRepository.countByPriority()).thenReturn(List.of());
+        when(requestRepository.countByCategory()).thenReturn(List.of());
 
         ReportSummaryResponse response = reportService.summary();
 
         assertThat(response.total()).isZero();
         assertThat(response.byStatus()).hasSize(RequestStatus.values().length);
         assertThat(response.byStatus().values()).allMatch(count -> count == 0L);
+        assertThat(response.byPriority()).hasSize(Priority.values().length);
+        assertThat(response.byPriority().values()).allMatch(count -> count == 0L);
+        assertThat(response.byCategory()).isEmpty();
+    }
+
+    @Test
+    void summary_includesPriorityAndCategoryCounts() {
+        when(requestRepository.countByStatus()).thenReturn(List.<Object[]>of(new Object[]{RequestStatus.OPEN, 7L}));
+        when(requestRepository.countByPriority()).thenReturn(List.of(
+                new Object[]{Priority.HIGH, 3L},
+                new Object[]{Priority.CRITICAL, 1L}
+        ));
+        when(requestRepository.countByCategory()).thenReturn(List.of(
+                new Object[]{3L, "Electrical", "Facilities", 5L},
+                new Object[]{1L, "Network", "IT", 2L}
+        ));
+
+        ReportSummaryResponse response = reportService.summary();
+
+        assertThat(response.byPriority()).containsExactly(
+                org.assertj.core.data.MapEntry.entry("LOW", 0L),
+                org.assertj.core.data.MapEntry.entry("MEDIUM", 0L),
+                org.assertj.core.data.MapEntry.entry("HIGH", 3L),
+                org.assertj.core.data.MapEntry.entry("CRITICAL", 1L)
+        );
+        assertThat(response.byCategory()).containsExactly(
+                new ReportSummaryResponse.CategoryCount(3L, "Electrical", "Facilities", 5L),
+                new ReportSummaryResponse.CategoryCount(1L, "Network", "IT", 2L)
+        );
     }
 
     private static java.util.Map<String, Long> expectedStatuses(long open, long assigned, long inProgress,

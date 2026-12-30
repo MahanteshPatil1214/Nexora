@@ -26,4 +26,12 @@ public interface RequestRepository extends JpaRepository<Request, Long>, JpaSpec
 
     @Query("select r.status, count(r) from Request r group by r.status")
     List<Object[]> countByStatus();
+
+    @Query("select r.priority, count(r) from Request r group by r.priority")
+    List<Object[]> countByPriority();
+
+    @Query("select r.category.id, r.category.name, r.category.department.name, count(r) "
+            + "from Request r group by r.category.id, r.category.name, r.category.department.name "
+            + "order by count(r) desc, r.category.name asc")
+    List<Object[]> countByCategory();
 }

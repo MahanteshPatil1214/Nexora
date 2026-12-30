@@ -216,6 +216,83 @@ class RequestServiceTest {
         assertThat(item.assignedToName()).isNull();
     }
 
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void list_searchMatchesTitleAndRequestNoWithEscapedWildcards() {
+        when(requestRepository.findAll(
+                ArgumentMatchers.<Specification<Request>>any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        requestService.list(null, null, "  NXR_50%  ", 0, 10, principal(1L, Role.ADMIN));
+
+        ArgumentCaptor<Specification<Request>> specCaptor = ArgumentCaptor.forClass(Specification.class);
+        verify(requestRepository).findAll(specCaptor.capture(), any(Pageable.class));
+
+        // Evaluate the captured specification against mocks to verify the LIKE
+        // pattern is lower-cased, trimmed and escapes '%' and '_'.
+        org.springframework.data.jpa.domain.Specification<Request> spec = specCaptor.getValue();
+        jakarta.persistence.criteria.CriteriaBuilder cb =
+                org.mockito.Mockito.mock(jakarta.persistence.criteria.CriteriaBuilder.class);
+        jakarta.persistence.criteria.CriteriaQuery<Request> query =
+                org.mockito.Mockito.mock(jakarta.persistence.criteria.CriteriaQuery.class);
+        jakarta.persistence.criteria.Root<Request> root =
+                org.mockito.Mockito.mock(jakarta.persistence.criteria.Root.class);
+        jakarta.persistence.criteria.Path title = org.mockito.Mockito.mock(jakarta.persistence.criteria.Path.class);
+        jakarta.persistence.criteria.Path requestNo = org.mockito.Mockito.mock(jakarta.persistence.criteria.Path.class);
+        jakarta.persistence.criteria.Expression lowered =
+                org.mockito.Mockito.mock(jakarta.persistence.criteria.Expression.class);
+        jakarta.persistence.criteria.Predicate likePredicate =
+                org.mockito.Mockito.mock(jakarta.persistence.criteria.Predicate.class);
+
+        when(root.get("title")).thenReturn(title);
+        when(root.get("requestNo")).thenReturn(requestNo);
+        when(cb.conjunction()).thenReturn(likePredicate);
+        when(cb.lower(title)).thenReturn(lowered);
+        when(cb.lower(requestNo)).thenReturn(lowered);
+        when(cb.like(ArgumentMatchers.<jakarta.persistence.criteria.Expression<String>>any(),
+                ArgumentMatchers.anyString(), ArgumentMatchers.eq('\\'))).thenReturn(likePredicate);
+        when(cb.or(ArgumentMatchers.any(jakarta.persistence.criteria.Predicate.class),
+                ArgumentMatchers.any(jakarta.persistence.criteria.Predicate.class))).thenReturn(likePredicate);
+        when(cb.and(ArgumentMatchers.any(jakarta.persistence.criteria.Predicate.class),
+                ArgumentMatchers.any(jakarta.persistence.criteria.Predicate.class))).thenReturn(likePredicate);
+
+        spec.toPredicate(root, query, cb);
+
+        verify(cb, org.mockito.Mockito.times(2)).like(lowered, "%nxr\\_50\\%%", '\\');
+        verify(cb).lower(title);
+        verify(cb).lower(requestNo);
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void list_blankSearchDoesNotAddALikeFilter() {
+        when(requestRepository.findAll(
+                ArgumentMatchers.<Specification<Request>>any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        requestService.list(null, null, "   ", 0, 10, principal(1L, Role.ADMIN));
+
+        ArgumentCaptor<Specification<Request>> specCaptor = ArgumentCaptor.forClass(Specification.class);
+        verify(requestRepository).findAll(specCaptor.capture(), any(Pageable.class));
+
+        jakarta.persistence.criteria.CriteriaBuilder cb =
+                org.mockito.Mockito.mock(jakarta.persistence.criteria.CriteriaBuilder.class);
+        jakarta.persistence.criteria.CriteriaQuery<Request> query =
+                org.mockito.Mockito.mock(jakarta.persistence.criteria.CriteriaQuery.class);
+        jakarta.persistence.criteria.Root<Request> root =
+                org.mockito.Mockito.mock(jakarta.persistence.criteria.Root.class);
+        when(cb.conjunction()).thenReturn(org.mockito.Mockito.mock(jakarta.persistence.criteria.Predicate.class));
+
+        specCaptor.getValue().toPredicate(root, query, cb);
+
+        verify(cb, org.mockito.Mockito.never()).like(
+                ArgumentMatchers.any(jakarta.persistence.criteria.Expression.class),
+                ArgumentMatchers.anyString());
+        verify(cb, org.mockito.Mockito.never()).like(
+                ArgumentMatchers.any(jakarta.persistence.criteria.Expression.class),
+                ArgumentMatchers.anyString(), ArgumentMatchers.anyChar());
+    }
+
     private static Request sampleRequest() {
         User creator = user(10L, "Asha", Role.REQUESTER);
         Request request = new Request();

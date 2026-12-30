@@ -12,6 +12,7 @@ import RegisterPage from './pages/RegisterPage.jsx'
 import ReportsPage from './pages/ReportsPage.jsx'
 import RequestDetailPage from './pages/RequestDetailPage.jsx'
 import RequestsPage from './pages/RequestsPage.jsx'
+import TechnicianTasksPage from './pages/TechnicianTasksPage.jsx'
 import UsersPage from './pages/UsersPage.jsx'
 
 export default function App() {
@@ -32,7 +33,7 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={['TECHNICIAN']} />}>
-            <Route path="/tasks" element={<RequestsPage mode="tasks" />} />
+            <Route path="/tasks" element={<TechnicianTasksPage />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={['ADMIN']} />}>

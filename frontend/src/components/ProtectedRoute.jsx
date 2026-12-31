@@ -28,8 +28,5 @@ export default function ProtectedRoute({ roles }) {
 }
 
 export function HomeRedirect() {
-  const { user } = useAuth()
-  if (user?.role === 'ADMIN') return <Navigate to="/dashboard" replace />
-  if (user?.role === 'TECHNICIAN') return <Navigate to="/tasks" replace />
-  return <Navigate to="/requests" replace />
+  return <Navigate to="/dashboard" replace />
 }

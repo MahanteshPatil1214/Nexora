@@ -14,9 +14,14 @@ progress through a controlled workflow from **OPEN** to **CLOSED**.
 
 | Role | What they can do |
 | --- | --- |
-| **Requester** | Register, submit requests with a JPG/PNG photo, track only their own requests, comment, cancel an open request, confirm a fix (close) or reopen a resolved request |
-| **Technician** | See only requests assigned to them, start work, mark work resolved with notes, comment and view photos |
-| **Admin** | See every request, assign/reassign technicians, change priority, reject open requests, manage users and roles, departments, categories, view dashboard charts, technician workload and recurring-issue reports |
+| **Student** (`REQUESTER`) | Register, get a personal dashboard, submit requests with a JPG/PNG photo, track only their own requests, comment, cancel an open request, confirm a fix (close) or reopen a resolved request |
+| **Technician** (`TECHNICIAN`) | Get a technician dashboard with active work counts, see only requests assigned to them, start work, mark work resolved with notes, comment and view photos |
+| **College Admin** (`ADMIN`) | Get an institute-wide dashboard with charts, see every request, assign/reassign technicians, change priority, reject open requests, manage users and roles, departments, categories, technician workload and recurring-issue reports |
+
+Every role lands on `/dashboard` after sign-in and sees a dashboard scoped to what that
+role is allowed to access. Navigating to another role's screens (for example a student
+opening `/users` or a technician opening `/reports`) redirects back to their dashboard,
+and the API independently enforces the same role and ownership rules.
 
 Security and data rules are enforced on the server: BCrypt password hashing, stateless
 JWT authentication, role and ownership checks on every request (including comments and
@@ -231,12 +236,17 @@ Base path: `/api`. All endpoints except `/auth/register` and `/auth/login` requi
 | Area | Endpoints |
 | --- | --- |
 | Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Dashboard | `GET /dashboard` (role-scoped counts and recent requests) |
 | Requests | `POST /requests`, `GET /requests?status=&priority=&q=&page=&size=`, `GET /requests/{id}`, `PATCH /requests/{id}/assign`, `PATCH /requests/{id}/priority`, `PATCH /requests/{id}/status`, `GET /requests/{id}/history` |
 | Comments | `GET /requests/{id}/comments`, `POST /requests/{id}/comments` |
 | Attachments | `POST /requests/{id}/attachments`, `GET /requests/{id}/attachments`, `GET /attachments/{id}` |
 | Admin — users | `GET /users?role=`, `PATCH /users/{id}/role` |
 | Admin — reference data | `GET/POST/PUT /departments`, `GET/POST/PUT /categories` |
 | Admin — reports | `GET /reports/summary`, `GET /reports/workload`, `GET /reports/recurring?minCount=` |
+
+`GET /api/dashboard` returns the signed-in user's role, counts by status and five recent
+requests. Students see counts for their own requests, technicians see counts for requests
+assigned to them, and college admins see organisation-wide counts.
 
 Lists for requesters and technicians are automatically limited to their own or
 assigned requests. Error responses use a consistent JSON shape:

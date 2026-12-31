@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { getApiError } from '../api/errors.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { formatDate, formatLabel } from '../utils/format.js'
+import { formatDate } from '../utils/format.js'
+import { roleLabel } from '../utils/roles.js'
 
 function initials(name) {
   if (!name) return '?'
@@ -15,9 +16,9 @@ function initials(name) {
 }
 
 const ROLE_HINTS = {
-  REQUESTER: 'You can submit new requests, follow their progress and confirm when a fix works.',
-  TECHNICIAN: 'You can work on requests assigned to you and update their status.',
-  ADMIN: 'You can manage requests, users, departments, categories and reports.',
+  REQUESTER: 'As a student you can submit new campus requests, follow their progress and confirm when a fix works.',
+  TECHNICIAN: 'As a technician you can work on requests assigned to you and update their status.',
+  ADMIN: 'As a college admin you can assign technicians, manage users and reference data, and view institute reports.',
 }
 
 export default function ProfilePage() {
@@ -69,7 +70,7 @@ export default function ProfilePage() {
             <p className="truncate text-sm text-slate-600">{user.email}</p>
           </div>
           <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
-            {formatLabel(user.role)}
+            {roleLabel(user.role)}
           </span>
         </div>
 
@@ -88,7 +89,7 @@ export default function ProfilePage() {
           </div>
           <div className="flex items-center justify-between gap-4 py-3">
             <dt className="text-slate-500">Role</dt>
-            <dd className="font-medium text-slate-900">{formatLabel(user.role)}</dd>
+            <dd className="font-medium text-slate-900">{roleLabel(user.role)}</dd>
           </div>
           <div className="flex items-center justify-between gap-4 py-3">
             <dt className="text-slate-500">Department</dt>

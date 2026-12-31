@@ -1,27 +1,26 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { roleLabel } from '../utils/roles.js'
 
 const NAV_BY_ROLE = {
   REQUESTER: [
+    { to: '/dashboard', label: 'Dashboard', end: true },
     { to: '/requests', label: 'My Requests', end: true },
     { to: '/requests/new', label: 'New Request' },
   ],
-  TECHNICIAN: [{ to: '/tasks', label: 'My Tasks', end: true }],
+  TECHNICIAN: [
+    { to: '/dashboard', label: 'Dashboard', end: true },
+    { to: '/tasks', label: 'My Tasks', end: true },
+  ],
   ADMIN: [
-    { to: '/dashboard', label: 'Dashboard' },
+    { to: '/dashboard', label: 'Dashboard', end: true },
     { to: '/requests', label: 'All Requests', end: true },
     { to: '/users', label: 'Users' },
     { to: '/departments', label: 'Departments' },
     { to: '/categories', label: 'Categories' },
     { to: '/reports', label: 'Reports' },
   ],
-}
-
-const ROLE_LABEL = {
-  REQUESTER: 'Requester',
-  TECHNICIAN: 'Technician',
-  ADMIN: 'Admin',
 }
 
 function navLinksFor(role) {
@@ -74,7 +73,7 @@ export default function Layout() {
                   {user.name}
                 </Link>
                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
-                  {ROLE_LABEL[user.role] || user.role}
+                  {roleLabel(user.role)}
                 </span>
               </div>
               <button

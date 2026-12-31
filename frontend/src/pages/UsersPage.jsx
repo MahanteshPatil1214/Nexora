@@ -4,14 +4,15 @@ import { changeUserRole, listUsers } from '../api/users.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
 import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { formatDate, formatLabel } from '../utils/format.js'
+import { formatDate } from '../utils/format.js'
+import { roleLabel } from '../utils/roles.js'
 
 const ROLES = ['REQUESTER', 'TECHNICIAN', 'ADMIN']
 const ROLE_TABS = [
   { value: 'ALL', label: 'All' },
-  { value: 'REQUESTER', label: 'Requesters' },
+  { value: 'REQUESTER', label: 'Students' },
   { value: 'TECHNICIAN', label: 'Technicians' },
-  { value: 'ADMIN', label: 'Admins' },
+  { value: 'ADMIN', label: 'College Admins' },
 ]
 
 export default function UsersPage() {
@@ -53,7 +54,7 @@ export default function UsersPage() {
     try {
       const updated = await changeUserRole(targetUser.id, newRole)
       setUsers((current) => current.map((user) => (user.id === updated.id ? updated : user)))
-      setFlash(`${updated.name} is now ${formatLabel(updated.role)}.`)
+      setFlash(`${updated.name} is now ${roleLabel(updated.role)}.`)
       if (updated.id === currentUser?.id) {
         refreshProfile().catch(() => {})
       }
@@ -69,7 +70,7 @@ export default function UsersPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Users</h1>
         <p className="mt-1 text-sm text-slate-600">
-          View all accounts and change roles. New sign-ups always start as Requesters.
+          View all accounts and change roles. New sign-ups always start as Students.
         </p>
       </div>
 
@@ -154,7 +155,7 @@ export default function UsersPage() {
                         >
                           {ROLES.map((role) => (
                             <option key={role} value={role}>
-                              {formatLabel(role)}
+                              {roleLabel(role)}
                             </option>
                           ))}
                         </select>

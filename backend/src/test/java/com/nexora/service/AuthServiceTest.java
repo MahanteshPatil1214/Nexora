@@ -16,6 +16,7 @@ import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.exception.ConflictException;
 import com.nexora.exception.ResourceNotFoundException;
+import com.nexora.exception.RoleMismatchException;
 import com.nexora.repository.UserRepository;
 import com.nexora.security.JwtService;
 import java.time.LocalDateTime;
@@ -120,6 +121,44 @@ class AuthServiceTest {
         assertThat(response.user().id()).isEqualTo(1L);
         assertThat(response.user().email()).isEqualTo("student@example.com");
         assertThat(response.user().role()).isEqualTo(Role.REQUESTER);
+    }
+
+    @Test
+    void login_allowsMatchingRolePortal() {
+        User user = activeUser("student@example.com");
+        when(userRepository.findByEmailIgnoreCase("student@example.com")).thenReturn(Optional.of(user));
+        when(jwtService.generateToken(user)).thenReturn("signed.jwt.token");
+        when(jwtService.getExpirationSeconds()).thenReturn(3600L);
+
+        AuthResponse response = authService.login(
+                new LoginRequest("student@example.com", "test-student-pass", Role.REQUESTER));
+
+        assertThat(response.user().role()).isEqualTo(Role.REQUESTER);
+    }
+
+    @Test
+    void login_rejectsWrongRolePortal() {
+        User user = activeUser("student@example.com");
+        when(userRepository.findByEmailIgnoreCase("student@example.com")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> authService.login(
+                new LoginRequest("student@example.com", "test-student-pass", Role.ADMIN)))
+                .isInstanceOf(RoleMismatchException.class)
+                .hasMessage("This account is registered as Student, not College Admin. Use the Student login instead.");
+
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void login_withoutRoleStaysBackwardCompatible() {
+        User user = activeUser("student@example.com");
+        when(userRepository.findByEmailIgnoreCase("student@example.com")).thenReturn(Optional.of(user));
+        when(jwtService.generateToken(user)).thenReturn("signed.jwt.token");
+        when(jwtService.getExpirationSeconds()).thenReturn(3600L);
+
+        AuthResponse response = authService.login(new LoginRequest("student@example.com", "test-student-pass"));
+
+        assertThat(response.token()).isEqualTo("signed.jwt.token");
     }
 
     @Test

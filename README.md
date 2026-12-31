@@ -18,6 +18,12 @@ progress through a controlled workflow from **OPEN** to **CLOSED**.
 | **Technician** (`TECHNICIAN`) | Get a technician dashboard with active work counts, see only requests assigned to them, start work, mark work resolved with notes, comment and view photos |
 | **College Admin** (`ADMIN`) | Get an institute-wide dashboard with charts, see every request, assign/reassign technicians, change priority, reject open requests, manage users and roles, departments, categories, technician workload and recurring-issue reports |
 
+Each role has its own sign-in portal: `/login` lets you choose **Student**, **Technician**
+or **College Admin**, and `/login/student`, `/login/technician` and `/login/admin` open the
+matching form. Only students can self-register; technician and admin accounts are created
+by a college admin changing a user's role. The API rejects a sign-in when the account's
+role does not match the requested portal.
+
 Every role lands on `/dashboard` after sign-in and sees a dashboard scoped to what that
 role is allowed to access. Navigating to another role's screens (for example a student
 opening `/users` or a technician opening `/reports`) redirects back to their dashboard,
@@ -235,7 +241,7 @@ Base path: `/api`. All endpoints except `/auth/register` and `/auth/login` requi
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Auth | `POST /auth/register`, `POST /auth/login` (optional `role` must match the account), `GET /auth/me` |
 | Dashboard | `GET /dashboard` (role-scoped counts and recent requests) |
 | Requests | `POST /requests`, `GET /requests?status=&priority=&q=&page=&size=`, `GET /requests/{id}`, `PATCH /requests/{id}/assign`, `PATCH /requests/{id}/priority`, `PATCH /requests/{id}/status`, `GET /requests/{id}/history` |
 | Comments | `GET /requests/{id}/comments`, `POST /requests/{id}/comments` |

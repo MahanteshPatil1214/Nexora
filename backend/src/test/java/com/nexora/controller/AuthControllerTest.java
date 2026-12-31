@@ -16,6 +16,7 @@ import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.exception.ConflictException;
 import com.nexora.exception.GlobalExceptionHandler;
+import com.nexora.exception.RoleMismatchException;
 import com.nexora.security.AppUserPrincipal;
 import com.nexora.service.AuthService;
 import java.time.LocalDateTime;
@@ -117,6 +118,23 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.user.email").value("asha@example.com"))
                 .andExpect(jsonPath("$.user.role").value("REQUESTER"))
                 .andExpect(jsonPath("$.user.passwordHash").doesNotExist());
+    }
+
+    @Test
+    void login_passesRolePortalAndReturns403OnRoleMismatch() throws Exception {
+        when(authService.login(any(LoginRequest.class)))
+                .thenThrow(new RoleMismatchException(
+                        "This account is registered as Technician, not Student. Use the Technician login instead."));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"tech@example.com","password":"test-student-pass","role":"REQUESTER"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value(
+                        "This account is registered as Technician, not Student. Use the Technician login instead."));
     }
 
     @Test

@@ -4,6 +4,7 @@ import ProtectedRoute, { HomeRedirect } from './components/ProtectedRoute.jsx'
 import CategoriesPage from './pages/CategoriesPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import DepartmentsPage from './pages/DepartmentsPage.jsx'
+import LoginLandingPage from './pages/LoginLandingPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NewRequestPage from './pages/NewRequestPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -18,7 +19,10 @@ import UsersPage from './pages/UsersPage.jsx'
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
+      <Route path="/login" element={<LoginLandingPage />} />
+      <Route path="/login/student" element={<LoginPage portal="student" />} />
+      <Route path="/login/technician" element={<LoginPage portal="technician" />} />
+      <Route path="/login/admin" element={<LoginPage portal="admin" />} />
       <Route path="/register" element={<RegisterPage />} />
 
       <Route element={<ProtectedRoute />}>

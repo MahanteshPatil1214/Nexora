@@ -58,8 +58,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = useCallback(
-    async (email, password) => {
-      const data = await loginRequest(email, password)
+    async (email, password, role) => {
+      const data = await loginRequest(email, password, role)
       return applySession(data)
     },
     [applySession],
@@ -68,7 +68,7 @@ export function AuthProvider({ children }) {
   const register = useCallback(
     async (name, email, password) => {
       await registerRequest(name, email, password)
-      const data = await loginRequest(email, password)
+      const data = await loginRequest(email, password, 'REQUESTER')
       return applySession(data)
     },
     [applySession],

@@ -8,6 +8,7 @@ import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.exception.ConflictException;
 import com.nexora.exception.ResourceNotFoundException;
+import com.nexora.exception.RoleMismatchException;
 import com.nexora.repository.UserRepository;
 import com.nexora.security.JwtService;
 import java.util.Locale;
@@ -59,6 +60,11 @@ public class AuthService {
                 || !Boolean.TRUE.equals(user.getActive())) {
             throw new BadCredentialsException("Invalid email or password");
         }
+        if (request.role() != null && user.getRole() != request.role()) {
+            throw new RoleMismatchException("This account is registered as " + roleLabel(user.getRole())
+                    + ", not " + roleLabel(request.role()) + ". Use the " + roleLabel(user.getRole())
+                    + " login instead.");
+        }
         String token = jwtService.generateToken(user);
         return AuthResponse.of(token, jwtService.getExpirationSeconds(), UserResponse.from(user));
     }
@@ -72,5 +78,13 @@ public class AuthService {
 
     private static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String roleLabel(Role role) {
+        return switch (role) {
+            case REQUESTER -> "Student";
+            case TECHNICIAN -> "Technician";
+            case ADMIN -> "College Admin";
+        };
     }
 }

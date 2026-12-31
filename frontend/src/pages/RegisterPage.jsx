@@ -54,13 +54,13 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Sign up to report and track requests."
+      title="Create your student account"
+      subtitle="Students can sign up to report and track campus requests. Technician and admin accounts are set up by the college admin."
       footer={
         <>
-          Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
-            Sign in
+          Already have a student account?{' '}
+          <Link to="/login/student" className="font-semibold text-indigo-600 hover:text-indigo-700">
+            Student sign in
           </Link>
         </>
       }

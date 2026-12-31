@@ -104,8 +104,9 @@ From the repository root, run:
 docker compose up
 ```
 
-Compose builds the backend and frontend images on first run and starts PostgreSQL, the
-API and the web app. The first build takes a few minutes; later starts are fast.
+Compose builds the backend and frontend images on every start (so code changes are picked
+up automatically) and starts PostgreSQL, the API and the web app. The first build takes a
+few minutes; later builds reuse cached layers and are fast.
 
 Open the app:
 

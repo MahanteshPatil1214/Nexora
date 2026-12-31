@@ -2,6 +2,8 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/usr/local/bin/nexora-postgres-entrypoint.sh"]
+    command: ["postgres"]
     environment:
       POSTGRES_DB: ${DB_NAME:-nexora}
       POSTGRES_USER: ${DB_USER:-nexora}
@@ -12,6 +14,7 @@ services:
       POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-trust}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres-entrypoint.sh:/usr/local/bin/nexora-postgres-entrypoint.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s

@@ -6,8 +6,11 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.util.Date;
 import javax.crypto.SecretKey;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -15,18 +18,29 @@ import org.springframework.stereotype.Service;
 @Service
 public class JwtService {
 
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
+
     private final SecretKey signingKey;
     private final long expirationSeconds;
 
-    public JwtService(@Value("${nexora.jwt.secret}") String secret,
+    public JwtService(@Value("${nexora.jwt.secret:}") String secret,
                       @Value("${nexora.jwt.expiration-minutes:60}") long expirationMinutes) {
-        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
-            throw new IllegalArgumentException("nexora.jwt.secret must be at least 32 bytes long");
-        }
         if (expirationMinutes <= 0) {
             throw new IllegalArgumentException("nexora.jwt.expiration-minutes must be positive");
         }
-        this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        if (secret == null || secret.isBlank()) {
+            byte[] ephemeralKey = new byte[64];
+            new SecureRandom().nextBytes(ephemeralKey);
+            this.signingKey = Keys.hmacShaKeyFor(ephemeralKey);
+            log.warn("JWT_SECRET is not configured; using an ephemeral random signing key. "
+                    + "Tokens become invalid when the backend restarts. Set JWT_SECRET in .env "
+                    + "for shared or production deployments.");
+        } else {
+            if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+                throw new IllegalArgumentException("nexora.jwt.secret must be at least 32 bytes long");
+            }
+            this.signingKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        }
         this.expirationSeconds = expirationMinutes * 60;
     }
 

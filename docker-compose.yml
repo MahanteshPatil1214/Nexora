@@ -5,7 +5,11 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-nexora}
       POSTGRES_USER: ${DB_USER:-nexora}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
+      # Local development works without .env by using trust auth inside the
+      # private Compose network. For shared/production use, set DB_PASSWORD
+      # and POSTGRES_HOST_AUTH_METHOD=scram-sha-256 in .env.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-}
+      POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-trust}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -27,11 +31,13 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-nexora}
       DB_USER: ${DB_USER:-nexora}
-      DB_PASSWORD: ${DB_PASSWORD:-change-me}
-      JWT_SECRET: ${JWT_SECRET:-change-me}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      # Left blank locally: the backend generates an ephemeral signing key and,
+      # on first start, a generated admin password printed in the backend logs.
+      JWT_SECRET: ${JWT_SECRET:-}
       ADMIN_NAME: ${ADMIN_NAME:-College Admin}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexora.local}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-60}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       UPLOAD_DIR: /app/uploads

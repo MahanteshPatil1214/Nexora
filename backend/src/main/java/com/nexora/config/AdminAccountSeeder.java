@@ -3,6 +3,8 @@ package com.nexora.config;
 import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.repository.UserRepository;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminAccountSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminAccountSeeder.class);
+    private static final SecureRandom PASSWORD_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -46,21 +49,31 @@ public class AdminAccountSeeder implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         String email = adminEmail == null ? "" : adminEmail.trim().toLowerCase(Locale.ROOT);
-        String password = adminPassword == null ? "" : adminPassword.trim();
-        if (email.isEmpty() || password.isEmpty()) {
-            log.warn("ADMIN_EMAIL / ADMIN_PASSWORD are not configured; skipping college admin account setup");
+        if (email.isEmpty()) {
+            log.warn("ADMIN_EMAIL is not configured; skipping college admin account setup");
             return;
         }
-        if (password.length() < 8 || password.length() > 72) {
+        String name = adminName == null || adminName.isBlank() ? "College Admin" : adminName.trim();
+        String password = adminPassword == null ? "" : adminPassword.trim();
+        if (!password.isEmpty() && (password.length() < 8 || password.length() > 72)) {
             throw new IllegalStateException("ADMIN_PASSWORD must be between 8 and 72 characters");
         }
-        String name = adminName == null || adminName.isBlank() ? "College Admin" : adminName.trim();
-
         User existing = userRepository.findByEmailIgnoreCase(email).orElse(null);
+
+        if (password.isEmpty()) {
+            if (existing == null) {
+                String generated = generatePassword();
+                createAdmin(name, email, generated);
+                log.warn("ADMIN_PASSWORD is not configured. Created college admin account for {} "
+                        + "with this generated password: {}", email, generated);
+                log.warn("Set ADMIN_PASSWORD in .env to choose your own admin password.");
+                return;
+            }
+            log.warn("ADMIN_PASSWORD is not configured; leaving existing account {} unchanged", email);
+            return;
+        }
         if (existing == null) {
-            User admin = new User(name, email, passwordEncoder.encode(password), Role.ADMIN);
-            admin.setActive(true);
-            userRepository.save(admin);
+            createAdmin(name, email, password);
             log.info("Created college admin account for {}", email);
             return;
         }
@@ -82,5 +95,17 @@ public class AdminAccountSeeder implements ApplicationRunner {
             userRepository.save(existing);
             log.info("Updated college admin account for {}", email);
         }
+    }
+
+    private void createAdmin(String name, String email, String password) {
+        User admin = new User(name, email, passwordEncoder.encode(password), Role.ADMIN);
+        admin.setActive(true);
+        userRepository.save(admin);
+    }
+
+    private static String generatePassword() {
+        byte[] bytes = new byte[18];
+        PASSWORD_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 }

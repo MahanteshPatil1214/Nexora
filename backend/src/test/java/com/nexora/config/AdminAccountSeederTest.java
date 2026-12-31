@@ -56,6 +56,37 @@ class AdminAccountSeederTest {
     }
 
     @Test
+    void createsAdminWithGeneratedPasswordWhenPasswordIsNotConfigured() {
+        when(userRepository.findByEmailIgnoreCase("admin@college.edu")).thenReturn(Optional.empty());
+        AdminAccountSeeder seeder = seeder("admin@college.edu", "", "College Admin");
+
+        seeder.run(null);
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        User saved = captor.getValue();
+        assertThat(saved.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(saved.getActive()).isTrue();
+        assertThat(saved.getPasswordHash()).startsWith("$2");
+        assertThat(saved.getPasswordHash()).isNotEqualTo("");
+    }
+
+    @Test
+    void leavesExistingAccountUntouchedWhenPasswordIsNotConfigured() {
+        User existing = new User("College Admin", "admin@college.edu",
+                passwordEncoder.encode("test-existing-pass"), Role.ADMIN);
+        existing.setId(1L);
+        existing.setActive(true);
+        when(userRepository.findByEmailIgnoreCase("admin@college.edu")).thenReturn(Optional.of(existing));
+        AdminAccountSeeder seeder = seeder("admin@college.edu", "", "College Admin");
+
+        seeder.run(null);
+
+        verify(userRepository, never()).save(any(User.class));
+        assertThat(passwordEncoder.matches("test-existing-pass", existing.getPasswordHash())).isTrue();
+    }
+
+    @Test
     void rejectsShortPassword() {
         AdminAccountSeeder seeder = seeder("admin@college.edu", "short", "College Admin");
 

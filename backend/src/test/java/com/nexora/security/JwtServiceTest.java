@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
 
 class JwtServiceTest {
 
-    private static final String SECRET = "unit-test-only-not-a-real-secret-key";
-    private static final String OTHER_SECRET = "other-unit-test-only-not-a-real-secret-key";
+    private static final String SECRET = "unit-test-signing-key-" + "0".repeat(20);
+    private static final String OTHER_SECRET = "other-unit-test-key-" + "1".repeat(20);
 
     private JwtService jwtService;
 
@@ -103,6 +103,18 @@ class JwtServiceTest {
     void constructor_rejectsShortSecretAndNonPositiveExpiry() {
         assertThatThrownBy(() -> new JwtService("too-short", 60)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new JwtService(SECRET, 0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructor_usesEphemeralRandomKeyWhenSecretIsBlank() {
+        JwtService ephemeral = new JwtService("   ", 60);
+        JwtService otherEphemeral = new JwtService("", 60);
+        User user = user();
+
+        String token = ephemeral.generateToken(user);
+
+        assertThat(ephemeral.isTokenValid(token, new AppUserPrincipal(user))).isTrue();
+        assertThat(otherEphemeral.isTokenValid(token, new AppUserPrincipal(user))).isFalse();
     }
 
     private static User user() {

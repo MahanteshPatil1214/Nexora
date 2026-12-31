@@ -85,31 +85,33 @@ Nexora/
 
 ## Quick start with Docker Compose
 
-1. Copy the environment template and set real values:
+**Prerequisite:** Docker Desktop (or Docker Engine with Compose v2) is running.
 
-   ```bash
-   cp .env.example .env
-   ```
+From the repository root, run:
 
-   Edit `.env` and replace every `change-me` value. `JWT_SECRET` must be at least
-   32 bytes (for example `openssl rand -base64 48`).
+```bash
+docker compose up
+```
 
-2. Build and start PostgreSQL, the API and the web app:
+Compose builds the backend and frontend images on first run and starts PostgreSQL, the
+API and the web app. The first build takes a few minutes; later starts are fast.
 
-   ```bash
-   docker compose up --build
-   ```
+Open the app:
 
-3. Open the app:
-
-   - Frontend: <http://localhost:5173>
-   - API: <http://localhost:8080/api>
-   - Swagger UI: <http://localhost:8080/swagger-ui.html>
+- Frontend: <http://localhost:5173>
+- API: <http://localhost:8080/api>
+- Swagger UI: <http://localhost:8080/swagger-ui.html>
 
 PostgreSQL data is stored in the `postgres_data` volume and uploaded images in the
 `uploads` volume. Flyway runs the schema migrations automatically on backend startup.
 
-4. Register the first account in the UI, then promote it to admin (there is no public
+The compose file includes development defaults so it works with a single command. For a
+shared or production deployment, copy `.env.example` to `.env` and replace the `change-me`
+values (`JWT_SECRET` must be at least 32 bytes). `.env` overrides the defaults automatically.
+
+### Create the first admin
+
+1. Register the first account in the UI, then promote it to admin (there is no public
    admin sign-up by design):
 
    ```bash

@@ -1,14 +1,31 @@
 import { useEffect, useState } from 'react'
+import {
+  Box,
+  ButtonBase,
+  Chip,
+  Paper,
+  Tab,
+  Tabs,
+  Typography,
+} from '@mui/material'
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import { Link } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { listRequests } from '../api/requests.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
 import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { formatDateTime } from '../utils/format.js'
 
 const ACTIVE_STATUSES = ['ASSIGNED', 'IN_PROGRESS', 'REOPENED']
+
+const METRICS = [
+  { key: 'active', label: 'Active', accent: '#1F5C4A', bg: '#E6F0EC' },
+  { key: 'inProgress', label: 'In Progress', accent: '#8A5512', bg: '#FAF0DD' },
+  { key: 'done', label: 'Completed', accent: '#58625C', bg: '#EFECE5' },
+]
 
 export default function TechnicianTasksPage() {
   const [requests, setRequests] = useState([])
@@ -36,55 +53,63 @@ export default function TechnicianTasksPage() {
   const active = requests.filter((request) => ACTIVE_STATUSES.includes(request.status))
   const done = requests.filter((request) => !ACTIVE_STATUSES.includes(request.status))
   const visible = tab === 'active' ? active : done
+  const counts = {
+    active: active.length,
+    inProgress: requests.filter((request) => request.status === 'IN_PROGRESS').length,
+    done: done.length,
+  }
 
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Tasks</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Requests assigned to you. Open a task to update its progress.
-        </p>
-      </div>
+    <Box>
+      <PageHeader
+        eyebrow="Technician desk"
+        title="My Tasks"
+        description="Requests assigned to you. Open a task to update its progress."
+      />
 
-      <ErrorAlert message={error} className="mb-4" />
+      <ErrorAlert message={error} sx={{ mb: 2 }} />
 
-      <div className="mb-5 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Active</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{active.length}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">In Progress</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
-            {requests.filter((request) => request.status === 'IN_PROGRESS').length}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Completed</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{done.length}</p>
-        </div>
-      </div>
+      <Box
+        sx={{
+          mb: 2.5,
+          display: 'grid',
+          gap: 2,
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+        }}
+      >
+        {METRICS.map((metric) => (
+          <Paper key={metric.key} variant="outlined" sx={{ p: 2.25 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+              <Box sx={{ width: 4, height: 28, borderRadius: 1, bgcolor: metric.accent }} />
+              <Box>
+                <Typography variant="overline" color="text.secondary">
+                  {metric.label}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: '1.55rem',
+                    fontWeight: 600,
+                    lineHeight: 1.1,
+                    letterSpacing: '-0.02em',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {counts[metric.key]}
+                </Typography>
+              </Box>
+            </Box>
+          </Paper>
+        ))}
+      </Box>
 
-      <div className="mb-4 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setTab('active')}
-          className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
-            tab === 'active' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'
-          }`}
-        >
-          Active ({active.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('done')}
-          className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
-            tab === 'done' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'
-          }`}
-        >
-          Completed ({done.length})
-        </button>
-      </div>
+      <Tabs
+        value={tab}
+        onChange={(_event, value) => setTab(value)}
+        sx={{ mb: 2, borderBottom: '1px solid', borderColor: 'divider' }}
+      >
+        <Tab value="active" label={`Active (${active.length})`} />
+        <Tab value="done" label={`Completed (${done.length})`} />
+      </Tabs>
 
       {loading ? (
         <LoadingState label="Loading tasks..." />
@@ -98,34 +123,64 @@ export default function TechnicianTasksPage() {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
           {visible.map((request) => (
-            <Link
-              key={request.id}
-              to={`/requests/${request.id}`}
-              className="block rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold tracking-wide text-indigo-600">{request.requestNo}</p>
-                  <h2 className="mt-1 font-semibold text-slate-900">{request.title}</h2>
-                </div>
-                <StatusBadge status={request.status} />
-              </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <PriorityBadge priority={request.priority} />
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                  {request.categoryName}
-                </span>
-              </div>
-              <p className="mt-3 text-sm text-slate-600">Location: {request.location}</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Reported by {request.createdByName} · {formatDateTime(request.createdAt)}
-              </p>
-            </Link>
+            <Paper key={request.id} variant="outlined" sx={{ overflow: 'hidden' }}>
+              <ButtonBase
+                component={Link}
+                to={`/requests/${request.id}`}
+                sx={{
+                  display: 'block',
+                  width: '100%',
+                  textAlign: 'left',
+                  p: 2.5,
+                  transition: 'background-color 140ms ease',
+                  '&:hover': { bgcolor: '#FAF8F3' },
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5 }}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        fontFamily: "'IBM Plex Mono', monospace",
+                        fontWeight: 500,
+                        color: 'primary.main',
+                        display: 'block',
+                      }}
+                    >
+                      {request.requestNo}
+                    </Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mt: 0.25 }} noWrap>
+                      {request.title}
+                    </Typography>
+                  </Box>
+                  <StatusBadge status={request.status} />
+                </Box>
+
+                <Box sx={{ mt: 1.75, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
+                  <PriorityBadge priority={request.priority} />
+                  <Chip
+                    size="small"
+                    label={request.categoryName}
+                    sx={{ bgcolor: '#EFECE5', color: '#4E5A54' }}
+                  />
+                </Box>
+
+                <Box sx={{ mt: 1.75, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <PlaceOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
+                  <Typography variant="body2" color="text.secondary">
+                    {request.location}
+                  </Typography>
+                </Box>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+                  Reported by {request.createdByName} · {formatDateTime(request.createdAt)}
+                </Typography>
+              </ButtonBase>
+            </Paper>
           ))}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   )
 }

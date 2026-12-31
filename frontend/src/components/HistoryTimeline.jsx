@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Alert, Box, Paper, Typography } from '@mui/material'
 import { getApiError } from '../api/errors.js'
 import { getHistory } from '../api/requests.js'
-import { formatDateTime, formatLabel } from '../utils/format.js'
+import { formatDateTime } from '../utils/format.js'
+import { roleLabel } from '../utils/roles.js'
 import StatusBadge from './StatusBadge.jsx'
 
 export default function HistoryTimeline({ requestId, refreshKey }) {
@@ -31,46 +33,86 @@ export default function HistoryTimeline({ requestId, refreshKey }) {
   }, [requestId, refreshKey])
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">History</h2>
+    <Paper variant="outlined" sx={{ p: 2.5 }}>
+      <Typography variant="overline" color="text.secondary">
+        History
+      </Typography>
 
       {loading ? (
-        <p className="mt-3 text-sm text-slate-500">Loading history...</p>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+          Loading history...
+        </Typography>
       ) : error ? (
-        <p className="mt-3 text-sm text-red-600">{error}</p>
+        <Alert severity="error" sx={{ mt: 1.5 }}>
+          {error}
+        </Alert>
       ) : entries.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-500">No history recorded yet.</p>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+          No history recorded yet.
+        </Typography>
       ) : (
-        <ol className="mt-4 space-y-0">
+        <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, mt: 2 }}>
           {entries.map((entry, index) => (
-            <li key={entry.id} className="relative flex gap-3 pb-5 last:pb-0">
+            <Box
+              component="li"
+              key={entry.id}
+              sx={{ position: 'relative', display: 'flex', gap: 1.5, pb: index < entries.length - 1 ? 2.25 : 0 }}
+            >
               {index < entries.length - 1 && (
-                <span className="absolute left-[5px] top-4 h-full w-px bg-slate-200" aria-hidden="true" />
+                <Box
+                  aria-hidden="true"
+                  sx={{
+                    position: 'absolute',
+                    left: 4,
+                    top: 14,
+                    bottom: -2,
+                    width: '1px',
+                    bgcolor: 'divider',
+                  }}
+                />
               )}
-              <span className="relative mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-indigo-500 ring-4 ring-indigo-50" />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
+              <Box
+                sx={{
+                  position: 'relative',
+                  mt: 0.75,
+                  width: 9,
+                  height: 9,
+                  borderRadius: '50%',
+                  bgcolor: 'primary.main',
+                  boxShadow: '0 0 0 3px rgba(31,92,74,0.12)',
+                  flexShrink: 0,
+                }}
+              />
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
                   {entry.oldStatus ? (
                     <>
                       <StatusBadge status={entry.oldStatus} />
-                      <span className="text-xs text-slate-400">→</span>
+                      <Typography variant="caption" color="text.secondary" aria-hidden="true">
+                        →
+                      </Typography>
                       <StatusBadge status={entry.newStatus} />
                     </>
                   ) : (
                     <StatusBadge status={entry.newStatus} />
                   )}
-                </div>
+                </Box>
                 {entry.note && (
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{entry.note}</p>
+                  <Typography
+                    variant="body2"
+                    sx={{ mt: 0.75, whiteSpace: 'pre-wrap', color: 'text.primary' }}
+                  >
+                    {entry.note}
+                  </Typography>
                 )}
-                <p className="mt-1 text-xs text-slate-500">
-                  {entry.changedByName} ({formatLabel(entry.changedByRole)}) · {formatDateTime(entry.changedAt)}
-                </p>
-              </div>
-            </li>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+                  {entry.changedByName} · {roleLabel(entry.changedByRole)} · {formatDateTime(entry.changedAt)}
+                </Typography>
+              </Box>
+            </Box>
           ))}
-        </ol>
+        </Box>
       )}
-    </section>
+    </Paper>
   )
 }

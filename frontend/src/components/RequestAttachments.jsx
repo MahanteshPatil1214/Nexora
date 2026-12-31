@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Alert, Box, Typography } from '@mui/material'
 import { downloadAttachment, listAttachments } from '../api/requests.js'
 import { getApiError } from '../api/errors.js'
 
@@ -43,40 +44,93 @@ export default function RequestAttachments({ requestId }) {
   }, [requestId])
 
   if (loading) {
-    return <p className="text-sm text-slate-500">Loading photos...</p>
+    return (
+      <Typography variant="body2" color="text.secondary">
+        Loading photos...
+      </Typography>
+    )
   }
   if (error) {
-    return <p className="text-sm text-red-600">{error}</p>
+    return <Alert severity="error">{error}</Alert>
   }
   if (items.length === 0) {
-    return <p className="text-sm text-slate-500">No photos attached.</p>
+    return (
+      <Typography variant="body2" color="text.secondary">
+        No photos attached.
+      </Typography>
+    )
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
       {items.map((attachment) => (
-        <figure
+        <Box
+          component="figure"
           key={attachment.id}
-          className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
+          sx={{
+            m: 0,
+            overflow: 'hidden',
+            borderRadius: 1.5,
+            border: '1px solid',
+            borderColor: 'divider',
+            bgcolor: '#FAF8F3',
+          }}
         >
           {attachment.url ? (
-            <a href={attachment.url} target="_blank" rel="noreferrer">
-              <img
+            <Box
+              component="a"
+              href={attachment.url}
+              target="_blank"
+              rel="noreferrer"
+              sx={{ display: 'block', lineHeight: 0 }}
+            >
+              <Box
+                component="img"
                 src={attachment.url}
                 alt={attachment.fileName}
-                className="h-56 w-full object-cover transition-opacity hover:opacity-90"
+                sx={{
+                  width: '100%',
+                  height: 220,
+                  objectFit: 'cover',
+                  display: 'block',
+                  transition: 'opacity 140ms ease',
+                  '&:hover': { opacity: 0.9 },
+                }}
               />
-            </a>
+            </Box>
           ) : (
-            <div className="flex h-56 items-center justify-center text-sm text-slate-400">
+            <Box
+              sx={{
+                height: 220,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'text.secondary',
+                fontSize: '0.8rem',
+              }}
+            >
               Preview unavailable
-            </div>
+            </Box>
           )}
-          <figcaption className="truncate border-t border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
+          <Box
+            component="figcaption"
+            sx={{
+              borderTop: '1px solid',
+              borderColor: 'divider',
+              bgcolor: '#FFFFFF',
+              px: 1.5,
+              py: 1,
+              fontSize: '0.74rem',
+              color: 'text.secondary',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
             {attachment.fileName} · uploaded by {attachment.uploadedByName}
-          </figcaption>
-        </figure>
+          </Box>
+        </Box>
       ))}
-    </div>
+    </Box>
   )
 }

@@ -1,4 +1,17 @@
 import { useState } from 'react'
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Paper,
+  TextField,
+  Typography,
+} from '@mui/material'
 import { getApiError } from '../api/errors.js'
 import { updateStatus } from '../api/requests.js'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -15,7 +28,7 @@ function availableActions(request, user) {
         key: 'cancel',
         label: 'Cancel Request',
         status: 'CANCELLED',
-        variant: 'danger',
+        tone: 'error',
         modalTitle: 'Cancel this request?',
         noteLabel: 'Reason (optional)',
         requiredNote: false,
@@ -26,7 +39,7 @@ function availableActions(request, user) {
         key: 'close',
         label: 'Confirm Fix',
         status: 'CLOSED',
-        variant: 'primary',
+        tone: 'success',
         modalTitle: 'Confirm the issue is fixed?',
         noteLabel: 'Comment (optional)',
         requiredNote: false,
@@ -35,7 +48,7 @@ function availableActions(request, user) {
         key: 'reopen',
         label: 'Reopen Request',
         status: 'REOPENED',
-        variant: 'warning',
+        tone: 'warning',
         modalTitle: 'Reopen this request',
         noteLabel: 'What is still not working?',
         requiredNote: true,
@@ -49,7 +62,7 @@ function availableActions(request, user) {
         key: 'start',
         label: 'Start Work',
         status: 'IN_PROGRESS',
-        variant: 'primary',
+        tone: 'primary',
         modalTitle: 'Start working on this request?',
         noteLabel: 'Note (optional)',
         requiredNote: false,
@@ -60,7 +73,7 @@ function availableActions(request, user) {
         key: 'resolve',
         label: 'Mark Resolved',
         status: 'RESOLVED',
-        variant: 'success',
+        tone: 'success',
         modalTitle: 'Resolve this request',
         noteLabel: 'Resolution notes',
         requiredNote: true,
@@ -73,7 +86,7 @@ function availableActions(request, user) {
       key: 'reject',
       label: 'Reject Request',
       status: 'REJECTED',
-      variant: 'danger',
+      tone: 'error',
       modalTitle: 'Reject this request',
       noteLabel: 'Reason for rejection',
       requiredNote: true,
@@ -81,13 +94,6 @@ function availableActions(request, user) {
   }
 
   return actions
-}
-
-const BUTTON_STYLES = {
-  primary: 'bg-indigo-600 text-white hover:bg-indigo-700',
-  success: 'bg-emerald-600 text-white hover:bg-emerald-700',
-  warning: 'bg-amber-500 text-white hover:bg-amber-600',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
 }
 
 export default function RequestActions({ request, onUpdated }) {
@@ -135,68 +141,68 @@ export default function RequestActions({ request, onUpdated }) {
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Actions</h2>
-      <div className="mt-3 flex flex-col gap-2">
+    <Paper variant="outlined" sx={{ p: 2.5 }}>
+      <Typography variant="overline" color="text.secondary">
+        Actions
+      </Typography>
+      <Box sx={{ mt: 1.75, display: 'flex', flexDirection: 'column', gap: 1 }}>
         {actions.map((action) => (
-          <button
+          <Button
             key={action.key}
-            type="button"
+            variant="contained"
+            color={action.tone}
             onClick={() => openAction(action)}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold shadow-sm ${BUTTON_STYLES[action.variant]}`}
           >
             {action.label}
-          </button>
+          </Button>
         ))}
-      </div>
+      </Box>
 
-      {activeAction && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={activeAction.modalTitle}
-        >
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-slate-900">{activeAction.modalTitle}</h3>
-            <label htmlFor="status-action-note" className="mt-4 block text-sm font-medium text-slate-700">
-              {activeAction.noteLabel}
-              {activeAction.requiredNote && <span className="text-red-500"> *</span>}
-            </label>
-            <textarea
-              id="status-action-note"
-              rows={4}
-              maxLength={2000}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value)
-                setError('')
-              }}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-              autoFocus
-            />
-            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-            <div className="mt-5 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={closeModal}
-                disabled={submitting}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-              >
+      <Dialog open={Boolean(activeAction)} onClose={closeModal} fullWidth maxWidth="xs">
+        {activeAction && (
+          <>
+            <DialogTitle sx={{ pb: 1 }}>{activeAction.modalTitle}</DialogTitle>
+            <DialogContent>
+              <DialogContentText sx={{ fontSize: '0.85rem', mb: 2 }}>
+                This action updates the request status immediately.
+              </DialogContentText>
+              <TextField
+                id="status-action-note"
+                label={activeAction.noteLabel}
+                required={activeAction.requiredNote}
+                multiline
+                rows={4}
+                fullWidth
+                autoFocus
+                slotProps={{ htmlInput: { maxLength: 2000 } }}
+                value={note}
+                onChange={(event) => {
+                  setNote(event.target.value)
+                  setError('')
+                }}
+              />
+              {error && (
+                <Alert severity="error" sx={{ mt: 1.5 }}>
+                  {error}
+                </Alert>
+              )}
+            </DialogContent>
+            <DialogActions sx={{ px: 3, pb: 2.5 }}>
+              <Button onClick={closeModal} disabled={submitting} color="inherit">
                 Cancel
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 onClick={confirmAction}
+                variant="contained"
+                color={activeAction.tone}
                 disabled={submitting}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-60 ${BUTTON_STYLES[activeAction.variant]}`}
               >
                 {submitting ? 'Updating...' : 'Confirm'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </section>
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
+    </Paper>
   )
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Alert, Box, Button, Link as MuiLink, TextField, Typography } from '@mui/material'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -54,103 +55,83 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create your student account"
-      subtitle="Students can sign up to report and track campus requests. Technician and admin accounts are set up by the college admin."
+      title="Create a student account"
+      subtitle="Use this form to report issues around campus. Technician and admin accounts are issued by the college office."
       footer={
         <>
-          Already have a student account?{' '}
-          <Link to="/login/student" className="font-semibold text-indigo-600 hover:text-indigo-700">
+          Already registered?{' '}
+          <MuiLink component={Link} to="/login/student" underline="hover" variant="body2">
             Student sign in
-          </Link>
+          </MuiLink>
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
-            {error}
-          </div>
-        )}
+      <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'grid', gap: 2 }}>
+        {error && <Alert severity="error">{error}</Alert>}
 
-        <div>
-          <label htmlFor="name" className="block text-sm font-medium text-slate-700">
-            Full name
-          </label>
-          <input
-            id="name"
-            name="name"
-            type="text"
-            autoComplete="name"
-            required
-            value={form.name}
-            onChange={updateField('name')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            placeholder="Asha Patil"
-          />
-        </div>
+        <TextField
+          id="name"
+          name="name"
+          label="Full name"
+          autoComplete="name"
+          required
+          fullWidth
+          value={form.name}
+          onChange={updateField('name')}
+          placeholder="Asha Patil"
+        />
 
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium text-slate-700">
-            Email
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={form.email}
-            onChange={updateField('email')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            placeholder="you@example.com"
-          />
-        </div>
+        <TextField
+          id="email"
+          name="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          fullWidth
+          value={form.email}
+          onChange={updateField('email')}
+          placeholder="you@college.edu"
+        />
 
-        <div>
-          <label htmlFor="password" className="block text-sm font-medium text-slate-700">
-            Password
-          </label>
-          <input
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+          <TextField
             id="password"
             name="password"
+            label="Password"
             type="password"
             autoComplete="new-password"
             required
+            fullWidth
             value={form.password}
             onChange={updateField('password')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            placeholder="At least 8 characters"
+            placeholder="8+ characters"
+            helperText="At least 8 characters."
           />
-        </div>
-
-        <div>
-          <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-700">
-            Confirm password
-          </label>
-          <input
+          <TextField
             id="confirmPassword"
             name="confirmPassword"
+            label="Confirm password"
             type="password"
             autoComplete="new-password"
             required
+            fullWidth
             value={form.confirmPassword}
             onChange={updateField('confirmPassword')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            placeholder="Repeat your password"
+            placeholder="Repeat password"
           />
-        </div>
+        </Box>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {submitting ? 'Creating account...' : 'Create account'}
-        </button>
-      </form>
+        <Button type="submit" variant="contained" size="large" fullWidth disabled={submitting} sx={{ mt: 0.5, py: 1.1 }}>
+          {submitting ? 'Creating account...' : 'Create student account'}
+        </Button>
+
+        <Typography variant="body2" sx={{ textAlign: 'center' }}>
+          <MuiLink component={Link} to="/login" underline="hover" color="text.secondary" sx={{ fontWeight: 500 }}>
+            ← Back to all sign-in options
+          </MuiLink>
+        </Typography>
+      </Box>
     </AuthShell>
   )
 }

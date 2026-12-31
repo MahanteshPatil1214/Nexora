@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Box, Button, Paper, Typography } from '@mui/material'
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined'
+import RadioButtonUncheckedOutlinedIcon from '@mui/icons-material/RadioButtonUncheckedOutlined'
+import AutorenewOutlinedIcon from '@mui/icons-material/AutorenewOutlined'
+import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined'
+import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined'
 import {
   Bar,
   BarChart,
@@ -9,43 +14,20 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { Link } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { getReportSummary } from '../api/reports.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import { LoadingState } from '../components/StateViews.jsx'
 import SummaryCard from '../components/SummaryCard.jsx'
 
 const SUMMARY_CARDS = [
-  {
-    key: 'total',
-    label: 'Total requests',
-    icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-    accent: 'bg-indigo-50 text-indigo-600',
-  },
-  {
-    key: 'OPEN',
-    label: 'Open',
-    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-    accent: 'bg-sky-50 text-sky-600',
-  },
-  {
-    key: 'IN_PROGRESS',
-    label: 'In Progress',
-    icon: 'M13 10V3L4 14h7v7l9-11h-7z',
-    accent: 'bg-amber-50 text-amber-600',
-  },
-  {
-    key: 'RESOLVED',
-    label: 'Resolved',
-    icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
-    accent: 'bg-emerald-50 text-emerald-600',
-  },
-  {
-    key: 'CLOSED',
-    label: 'Closed',
-    icon: 'M5 13l4 4L19 7',
-    accent: 'bg-slate-100 text-slate-600',
-  },
+  { key: 'total', label: 'Total requests', icon: <AssignmentOutlinedIcon />, tone: 'primary' },
+  { key: 'OPEN', label: 'Open', icon: <RadioButtonUncheckedOutlinedIcon />, tone: 'info' },
+  { key: 'IN_PROGRESS', label: 'In progress', icon: <AutorenewOutlinedIcon />, tone: 'warning' },
+  { key: 'RESOLVED', label: 'Resolved', icon: <TaskAltOutlinedIcon />, tone: 'success' },
+  { key: 'CLOSED', label: 'Closed', icon: <ArchiveOutlinedIcon />, tone: 'neutral' },
 ]
 
 export default function AdminDashboardPage() {
@@ -77,107 +59,120 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">College Admin Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            A snapshot of every request across the institute.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link
-            to="/requests"
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            View all requests
-          </Link>
-          <Link
-            to="/reports"
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-          >
-            Reports
-          </Link>
-        </div>
-      </div>
+    <Box>
+      <PageHeader
+        eyebrow="College office"
+        title="Admin Dashboard"
+        description="Everything moving through the campus maintenance desk, in one snapshot."
+        actions={
+          <>
+            <Button component={Link} to="/requests" variant="outlined" color="inherit" sx={{ borderColor: 'divider' }}>
+              View all requests
+            </Button>
+            <Button component={Link} to="/reports" variant="contained">
+              Reports
+            </Button>
+          </>
+        }
+      />
 
-      <ErrorAlert message={error} className="mb-4" />
+      <ErrorAlert message={error} sx={{ mb: 2 }} />
 
       {loading ? (
         <LoadingState label="Loading dashboard..." />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(5, 1fr)' },
+            }}
+          >
             {SUMMARY_CARDS.map((card) => (
               <SummaryCard
                 key={card.key}
                 label={card.label}
                 value={valueFor(card.key)}
                 icon={card.icon}
-                accent={card.accent}
+                tone={card.tone}
               />
             ))}
-          </div>
+          </Box>
 
           {summary && (
-            <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                    Requests by Category
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Which kinds of issues come up most often.
-                  </p>
-                </div>
-              </div>
+            <Paper variant="outlined" sx={{ mt: 3, p: { xs: 2.25, sm: 3 } }}>
+              <Typography variant="overline" color="text.secondary">
+                Requests by category
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                Which kinds of issues come up most often across the institute.
+              </Typography>
 
               {summary.byCategory?.length ? (
-                <div className="mt-4" style={{ height: Math.max(260, summary.byCategory.length * 44 + 40) }}>
+                <Box sx={{ mt: 2, height: Math.max(260, summary.byCategory.length * 44 + 40) }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={summary.byCategory}
                       layout="vertical"
                       margin={{ top: 4, right: 24, bottom: 4, left: 8 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E6E1D6" horizontal={false} />
                       <XAxis
                         type="number"
                         allowDecimals={false}
-                        tick={{ fontSize: 12, fill: '#64748b' }}
+                        tick={{ fontSize: 12, fill: '#6B756F' }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <YAxis
                         type="category"
                         dataKey="categoryName"
-                        width={140}
-                        tick={{ fontSize: 12, fill: '#334155' }}
+                        width={150}
+                        tick={{ fontSize: 12, fill: '#2B3530' }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
-                        cursor={{ fill: '#f1f5f9' }}
+                        cursor={{ fill: 'rgba(31,92,74,0.06)' }}
+                        contentStyle={{
+                          borderRadius: 8,
+                          border: '1px solid #E2DCD0',
+                          boxShadow: '0 8px 24px rgba(28,38,35,0.12)',
+                          fontSize: 12,
+                        }}
                         formatter={(value, _name, item) => [
                           `${value} request${value === 1 ? '' : 's'}`,
                           item?.payload?.departmentName
-                            ? `${item.payload.categoryName} (${item.payload.departmentName})`
+                            ? `${item.payload.categoryName} · ${item.payload.departmentName}`
                             : item?.payload?.categoryName || 'Requests',
                         ]}
                       />
-                      <Bar dataKey="count" fill="#4f46e5" radius={[0, 6, 6, 0]} barSize={22} />
+                      <Bar dataKey="count" fill="#1F5C4A" radius={[0, 4, 4, 0]} barSize={20} />
                     </BarChart>
                   </ResponsiveContainer>
-                </div>
+                </Box>
               ) : (
-                <p className="mt-6 rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-                  No requests have been submitted yet, so there is nothing to chart.
-                </p>
+                <Box
+                  sx={{
+                    mt: 2.5,
+                    py: 4,
+                    px: 2,
+                    textAlign: 'center',
+                    border: '1px dashed',
+                    borderColor: 'divider',
+                    borderRadius: 1.5,
+                  }}
+                >
+                  <Typography variant="body2" color="text.secondary">
+                    No requests have been submitted yet, so there is nothing to chart.
+                  </Typography>
+                </Box>
               )}
-            </section>
+            </Paper>
           )}
         </>
       )}
-    </div>
+    </Box>
   )
 }

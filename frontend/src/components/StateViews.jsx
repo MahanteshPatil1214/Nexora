@@ -1,21 +1,52 @@
+import { Box, CircularProgress, Paper, Typography } from '@mui/material'
+import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined'
+
 export function LoadingState({ label = 'Loading...' }) {
   return (
-    <div
+    <Paper
+      variant="outlined"
       role="status"
-      className="flex items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-500"
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 1.5,
+        py: 5,
+        px: 2,
+        color: 'text.secondary',
+      }}
     >
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
-      {label}
-    </div>
+      <CircularProgress size={18} thickness={5} />
+      <Typography variant="body2" color="text.secondary">
+        {label}
+      </Typography>
+    </Paper>
   )
 }
 
 export function EmptyState({ title, description, children }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-      <p className="text-sm font-medium text-slate-700">{title}</p>
-      {description && <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{description}</p>}
-      {children && <div className="mt-4">{children}</div>}
-    </div>
+    <Paper
+      variant="outlined"
+      sx={{
+        borderStyle: 'dashed',
+        borderColor: '#D4CEC1',
+        bgcolor: 'rgba(255,255,255,0.65)',
+        py: 5,
+        px: 3,
+        textAlign: 'center',
+      }}
+    >
+      <InboxOutlinedIcon sx={{ fontSize: 30, color: '#A59E90', mb: 1 }} />
+      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+        {title}
+      </Typography>
+      {description && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 440, mx: 'auto' }}>
+          {description}
+        </Typography>
+      )}
+      {children && <Box sx={{ mt: 2.5 }}>{children}</Box>}
+    </Paper>
   )
 }

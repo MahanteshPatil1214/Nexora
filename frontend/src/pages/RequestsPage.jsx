@@ -1,8 +1,30 @@
 import { useEffect, useState } from 'react'
+import {
+  Box,
+  Button,
+  FormControl,
+  InputAdornment,
+  InputLabel,
+  Link as MuiLink,
+  MenuItem,
+  Paper,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from '@mui/material'
+import AddIcon from '@mui/icons-material/Add'
+import SearchIcon from '@mui/icons-material/Search'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { listRequests } from '../api/requests.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
 import { EmptyState, LoadingState } from '../components/StateViews.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -26,9 +48,6 @@ const PRIORITY_OPTIONS = [
   { value: 'HIGH', label: 'High' },
   { value: 'CRITICAL', label: 'Critical' },
 ]
-
-const selectClass =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200'
 
 const PAGE_SIZE = 10
 
@@ -154,102 +173,113 @@ export default function RequestsPage({ mode }) {
         : 'Every request across the organisation.'
   const requests = result?.content || []
   const hasFilters = Boolean(status || priority || q)
+  const from = (result?.page ?? 0) * (result?.size ?? PAGE_SIZE) + 1
+  const to = Math.min(
+    ((result?.page ?? 0) + 1) * (result?.size ?? PAGE_SIZE),
+    result?.totalElements ?? requests.length,
+  )
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-          <p className="mt-1 text-sm text-slate-600">{subtitle}</p>
-        </div>
-        {isRequester && (
-          <Link
-            to="/requests/new"
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+    <Box>
+      <PageHeader
+        eyebrow={mode === 'tasks' ? 'Technician desk' : isAdmin ? 'College office' : 'Student desk'}
+        title={title}
+        description={subtitle}
+        actions={
+          isRequester ? (
+            <Button component={Link} to="/requests/new" variant="contained" startIcon={<AddIcon />}>
+              New Request
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <Paper
+        variant="outlined"
+        sx={{
+          mb: 2.5,
+          p: 2,
+          display: 'grid',
+          gap: 2,
+          gridTemplateColumns: {
+            xs: '1fr',
+            md: 'minmax(0, 1fr) 180px 180px auto',
+          },
+          alignItems: 'center',
+        }}
+      >
+        <TextField
+          id="request-search"
+          type="search"
+          size="small"
+          label="Search"
+          placeholder="Title or request number"
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+
+        <FormControl size="small">
+          <InputLabel id="filter-status-label">Status</InputLabel>
+          <Select
+            labelId="filter-status-label"
+            id="filter-status"
+            label="Status"
+            value={status}
+            onChange={(event) => updateFilter('status', event.target.value)}
           >
-            + New Request
-          </Link>
-        )}
-      </div>
+            <MenuItem value="">
+              <em>All statuses</em>
+            </MenuItem>
+            {STATUS_OPTIONS.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
 
-      <div className="mb-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_170px_170px_auto] md:items-end">
-          <div>
-            <label htmlFor="request-search" className="block text-sm font-medium text-slate-700">
-              Search
-            </label>
-            <div className="relative mt-1">
-              <svg
-                viewBox="0 0 24 24"
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <path strokeLinecap="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
-              </svg>
-              <input
-                id="request-search"
-                type="search"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search by title or request number"
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="filter-status" className="block text-sm font-medium text-slate-700">
-              Status
-            </label>
-            <select
-              id="filter-status"
-              value={status}
-              onChange={(event) => updateFilter('status', event.target.value)}
-              className={selectClass}
-            >
-              <option value="">All statuses</option>
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="filter-priority" className="block text-sm font-medium text-slate-700">
-              Priority
-            </label>
-            <select
-              id="filter-priority"
-              value={priority}
-              onChange={(event) => updateFilter('priority', event.target.value)}
-              className={selectClass}
-            >
-              <option value="">All priorities</option>
-              {PRIORITY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            onClick={clearFilters}
-            disabled={!hasFilters && !searchInput}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        <FormControl size="small">
+          <InputLabel id="filter-priority-label">Priority</InputLabel>
+          <Select
+            labelId="filter-priority-label"
+            id="filter-priority"
+            label="Priority"
+            value={priority}
+            onChange={(event) => updateFilter('priority', event.target.value)}
           >
-            Clear
-          </button>
-        </div>
-      </div>
+            <MenuItem value="">
+              <em>All priorities</em>
+            </MenuItem>
+            {PRIORITY_OPTIONS.map((option) => (
+              <MenuItem key={option.value} value={option.value}>
+                {option.label}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
 
-      <ErrorAlert message={error} className="mb-4" />
+        <Button
+          type="button"
+          variant="outlined"
+          color="inherit"
+          onClick={clearFilters}
+          disabled={!hasFilters && !searchInput}
+          sx={{ borderColor: 'divider', height: 40 }}
+        >
+          Clear
+        </Button>
+      </Paper>
+
+      <ErrorAlert message={error} sx={{ mb: 2 }} />
 
       {loading ? (
         <LoadingState label="Loading requests..." />
@@ -265,129 +295,159 @@ export default function RequestsPage({ mode }) {
           }
         >
           {hasFilters ? (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
+            <Button variant="outlined" color="inherit" onClick={clearFilters} sx={{ borderColor: 'divider' }}>
               Clear filters
-            </button>
+            </Button>
           ) : (
             isRequester && (
-              <Link
-                to="/requests/new"
-                className="inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-              >
+              <Button component={Link} to="/requests/new" variant="contained">
                 Create a request
-              </Link>
+              </Button>
             )
           )}
         </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Request</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Priority</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Assigned to</th>
-                  <th className="px-4 py-3">Created</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {requests.map((request) => (
-                  <tr key={request.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/requests/${request.id}`}
-                        className="font-semibold text-indigo-600 hover:text-indigo-700"
-                      >
-                        {request.requestNo}
-                      </Link>
-                      <p className="mt-0.5 max-w-xs truncate font-medium text-slate-900">
-                        {request.title}
-                      </p>
-                      <p className="text-xs text-slate-500">{request.location}</p>
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">{request.categoryName}</td>
-                    <td className="px-4 py-3">
-                      <PriorityBadge priority={request.priority} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={request.status} />
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {request.assignedToName || <span className="text-slate-400">Unassigned</span>}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                      {formatDateTime(request.createdAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
-            <p className="text-xs text-slate-500">
+        <TableContainer component={Paper} variant="outlined">
+          <Table size="small" sx={{ minWidth: 760 }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>Request</TableCell>
+                <TableCell>Category</TableCell>
+                <TableCell>Priority</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell>Assigned to</TableCell>
+                <TableCell>Created</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {requests.map((request) => (
+                <TableRow key={request.id} hover>
+                  <TableCell>
+                    <MuiLink
+                      component={Link}
+                      to={`/requests/${request.id}`}
+                      underline="hover"
+                      sx={{
+                        fontFamily: "'IBM Plex Mono', monospace",
+                        fontSize: '0.76rem',
+                        color: 'primary.main',
+                      }}
+                    >
+                      {request.requestNo}
+                    </MuiLink>
+                    <Typography variant="body2" sx={{ fontWeight: 600, maxWidth: 320 }} noWrap>
+                      {request.title}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {request.location}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>{request.categoryName}</TableCell>
+                  <TableCell>
+                    <PriorityBadge priority={request.priority} />
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={request.status} />
+                  </TableCell>
+                  <TableCell>
+                    {request.assignedToName || (
+                      <Box component="span" sx={{ color: 'text.disabled' }}>
+                        Unassigned
+                      </Box>
+                    )}
+                  </TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>
+                    {formatDateTime(request.createdAt)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1.5,
+              px: 2,
+              py: 1.5,
+              borderTop: '1px solid',
+              borderColor: 'divider',
+            }}
+          >
+            <Typography variant="caption" color="text.secondary">
               Showing{' '}
-              <span className="font-semibold text-slate-700">
-                {(result?.page ?? 0) * (result?.size ?? PAGE_SIZE) + 1}–
-                {Math.min(
-                  ((result?.page ?? 0) + 1) * (result?.size ?? PAGE_SIZE),
-                  result?.totalElements ?? requests.length,
-                )}
-              </span>{' '}
-              of <span className="font-semibold text-slate-700">{result?.totalElements ?? requests.length}</span>{' '}
+              <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                {from}–{to}
+              </Box>{' '}
+              of{' '}
+              <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                {result?.totalElements ?? requests.length}
+              </Box>{' '}
               requests
-            </p>
+            </Typography>
 
             {(result?.totalPages ?? 0) > 1 && (
-              <nav className="flex flex-wrap items-center gap-1" aria-label="Pagination">
-                <button
-                  type="button"
+              <Box
+                component="nav"
+                aria-label="Pagination"
+                sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}
+              >
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="inherit"
                   onClick={() => goToPage(page - 1)}
                   disabled={result.first}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  sx={{ borderColor: 'divider' }}
                 >
                   Previous
-                </button>
+                </Button>
                 {pageItems(page, result.totalPages).map((item) =>
                   typeof item === 'number' ? (
-                    <button
+                    <Button
                       key={item}
-                      type="button"
+                      size="small"
+                      variant={item === page ? 'contained' : 'outlined'}
+                      color={item === page ? 'primary' : 'inherit'}
                       onClick={() => goToPage(item)}
                       aria-current={item === page ? 'page' : undefined}
-                      className={`min-w-8 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                        item === page
-                          ? 'bg-indigo-600 text-white'
-                          : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
-                      }`}
+                      sx={{
+                        minWidth: 32,
+                        px: 1,
+                        ...(item !== page && { borderColor: 'divider' }),
+                      }}
                     >
                       {item + 1}
-                    </button>
+                    </Button>
                   ) : (
-                    <span key={item} className="px-1 text-xs text-slate-400" aria-hidden="true">
+                    <Box
+                      key={item}
+                      component="span"
+                      aria-hidden="true"
+                      sx={{ px: 0.5, color: 'text.disabled', fontSize: '0.75rem' }}
+                    >
                       …
-                    </span>
+                    </Box>
                   ),
                 )}
-                <button
-                  type="button"
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="inherit"
                   onClick={() => goToPage(page + 1)}
                   disabled={result.last}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  sx={{ borderColor: 'divider' }}
                 >
                   Next
-                </button>
-              </nav>
+                </Button>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </TableContainer>
       )}
-    </div>
+    </Box>
   )
 }

@@ -1,18 +1,34 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Alert,
+  Box,
+  Button,
+  FormControl,
+  FormHelperText,
+  InputLabel,
+  Link as MuiLink,
+  MenuItem,
+  Paper,
+  Select,
+  TextField,
+  Typography,
+} from '@mui/material'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
+import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import { Link, useNavigate } from 'react-router-dom'
 import { listCategories } from '../api/categories.js'
 import { getApiError, getFieldErrors } from '../api/errors.js'
 import { createRequest, uploadAttachment } from '../api/requests.js'
+import PageHeader from '../components/PageHeader.jsx'
 
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png']
 
-const inputClass =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200'
-
 export default function NewRequestPage() {
   const navigate = useNavigate()
+  const fileInputRef = useRef(null)
   const [categories, setCategories] = useState([])
   const [categoriesLoading, setCategoriesLoading] = useState(true)
   const [categoriesError, setCategoriesError] = useState('')
@@ -90,6 +106,7 @@ export default function NewRequestPage() {
     setImage(null)
     setImagePreview('')
     setImageError('')
+    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   function validate() {
@@ -147,170 +164,214 @@ export default function NewRequestPage() {
     }
   }
 
-  const fieldError = (field) =>
-    fieldErrors[field] ? <p className="mt-1 text-xs text-red-600">{fieldErrors[field]}</p> : null
+  const categoryHelper = fieldErrors.categoryId || categoriesError || ''
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-6">
-        <Link to="/requests" className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
-          ← Back to my requests
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">New Request</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Describe the issue and we will route it to the right team.
-        </p>
-      </div>
-
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-        noValidate
+    <Box sx={{ maxWidth: 760 }}>
+      <MuiLink
+        component={Link}
+        to="/requests"
+        underline="hover"
+        variant="body2"
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 0.5,
+          mb: 1.5,
+          color: 'text.secondary',
+          fontWeight: 500,
+        }}
       >
-        {error && (
-          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        <ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />
+        Back to my requests
+      </MuiLink>
 
-        <div>
-          <label htmlFor="title" className="block text-sm font-medium text-slate-700">
-            Title
-          </label>
-          <input
-            id="title"
-            type="text"
-            value={form.title}
-            onChange={updateField('title')}
-            maxLength={150}
-            className={inputClass}
-            placeholder="Projector not working in Lab 2"
-          />
-          {fieldError('title')}
-        </div>
+      <PageHeader
+        eyebrow="Student desk"
+        title="New Request"
+        description="Describe the issue and we will route it to the right team."
+      />
 
-        <div>
-          <label htmlFor="description" className="block text-sm font-medium text-slate-700">
-            Description
-          </label>
-          <textarea
-            id="description"
-            rows={5}
-            value={form.description}
-            onChange={updateField('description')}
-            maxLength={2000}
-            className={inputClass}
-            placeholder="No display after power on..."
-          />
-          {fieldError('description')}
-        </div>
+      <Paper
+        component="form"
+        onSubmit={handleSubmit}
+        variant="outlined"
+        noValidate
+        sx={{ p: { xs: 2.5, sm: 3.5 }, display: 'grid', gap: 2.5 }}
+      >
+        {error && <Alert severity="error">{error}</Alert>}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="categoryId" className="block text-sm font-medium text-slate-700">
-              Category
-            </label>
-            <select
+        <TextField
+          id="title"
+          label="Title"
+          value={form.title}
+          onChange={updateField('title')}
+          slotProps={{ htmlInput: { maxLength: 150 } }}
+          placeholder="Projector not working in Lab 2"
+          fullWidth
+          error={Boolean(fieldErrors.title)}
+          helperText={fieldErrors.title}
+        />
+
+        <TextField
+          id="description"
+          label="Description"
+          multiline
+          rows={5}
+          value={form.description}
+          onChange={updateField('description')}
+          slotProps={{ htmlInput: { maxLength: 2000 } }}
+          placeholder="No display after power on..."
+          fullWidth
+          error={Boolean(fieldErrors.description)}
+          helperText={fieldErrors.description}
+        />
+
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+          <FormControl fullWidth size="medium" error={Boolean(categoryHelper)} disabled={categoriesLoading}>
+            <InputLabel id="categoryId-label">Category</InputLabel>
+            <Select
+              labelId="categoryId-label"
               id="categoryId"
+              label="Category"
               value={form.categoryId}
               onChange={updateField('categoryId')}
-              disabled={categoriesLoading}
-              className={inputClass}
             >
-              <option value="">{categoriesLoading ? 'Loading...' : 'Select a category'}</option>
+              <MenuItem value="">
+                <em>{categoriesLoading ? 'Loading...' : 'Select a category'}</em>
+              </MenuItem>
               {categories.map((category) => (
-                <option key={category.id} value={category.id}>
+                <MenuItem key={category.id} value={String(category.id)}>
                   {category.name} ({category.departmentName})
-                </option>
+                </MenuItem>
               ))}
-            </select>
-            {categoriesError && <p className="mt-1 text-xs text-red-600">{categoriesError}</p>}
-            {fieldError('categoryId')}
-          </div>
+            </Select>
+            {categoryHelper && <FormHelperText>{categoryHelper}</FormHelperText>}
+          </FormControl>
 
-          <div>
-            <label htmlFor="priority" className="block text-sm font-medium text-slate-700">
-              Priority
-            </label>
-            <select id="priority" value={form.priority} onChange={updateField('priority')} className={inputClass}>
+          <FormControl fullWidth size="medium" error={Boolean(fieldErrors.priority)}>
+            <InputLabel id="priority-label">Priority</InputLabel>
+            <Select
+              labelId="priority-label"
+              id="priority"
+              label="Priority"
+              value={form.priority}
+              onChange={updateField('priority')}
+            >
               {PRIORITIES.map((priority) => (
-                <option key={priority} value={priority}>
+                <MenuItem key={priority} value={priority}>
                   {priority.charAt(0) + priority.slice(1).toLowerCase()}
-                </option>
+                </MenuItem>
               ))}
-            </select>
-            {fieldError('priority')}
-          </div>
-        </div>
+            </Select>
+            {fieldErrors.priority && <FormHelperText>{fieldErrors.priority}</FormHelperText>}
+          </FormControl>
+        </Box>
 
-        <div>
-          <label htmlFor="location" className="block text-sm font-medium text-slate-700">
-            Location
-          </label>
-          <input
-            id="location"
-            type="text"
-            value={form.location}
-            onChange={updateField('location')}
-            maxLength={150}
-            className={inputClass}
-            placeholder="Computer Lab 2"
-          />
-          {fieldError('location')}
-        </div>
+        <TextField
+          id="location"
+          label="Location"
+          value={form.location}
+          onChange={updateField('location')}
+          slotProps={{ htmlInput: { maxLength: 150 } }}
+          placeholder="Computer Lab 2"
+          fullWidth
+          error={Boolean(fieldErrors.location)}
+          helperText={fieldErrors.location}
+        />
 
-        <div>
-          <label htmlFor="image" className="block text-sm font-medium text-slate-700">
-            Photo <span className="font-normal text-slate-500">(optional, JPG or PNG up to 5 MB)</span>
-          </label>
-          <input
-            id="image"
-            type="file"
-            accept="image/jpeg,image/png"
-            onChange={handleImageChange}
-            className="mt-1 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:mr-3 file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
-          />
-          {imageError && <p className="mt-1 text-xs text-red-600">{imageError}</p>}
+        <Box>
+          <Typography variant="body2" sx={{ fontWeight: 500, color: '#46534E', mb: 1 }}>
+            Photo{' '}
+            <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
+              (optional, JPG or PNG up to 5 MB)
+            </Box>
+          </Typography>
+          <Button
+            component="label"
+            variant="outlined"
+            color="inherit"
+            startIcon={<CloudUploadOutlinedIcon />}
+            sx={{ borderColor: 'divider' }}
+          >
+            Choose image
+            <input
+              ref={fileInputRef}
+              id="image"
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={handleImageChange}
+              hidden
+            />
+          </Button>
+          {imageError && (
+            <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.75 }}>
+              {imageError}
+            </Typography>
+          )}
           {imagePreview && (
-            <div className="mt-3 flex items-start gap-3 rounded-lg border border-slate-200 p-3">
-              <img
+            <Box
+              sx={{
+                mt: 1.5,
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 1.75,
+                p: 1.5,
+                borderRadius: 1.5,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: '#FAF8F3',
+              }}
+            >
+              <Box
+                component="img"
                 src={imagePreview}
                 alt="Selected upload preview"
-                className="h-24 w-24 rounded-lg object-cover"
+                sx={{ width: 88, height: 88, borderRadius: 1.25, objectFit: 'cover', flexShrink: 0 }}
               />
-              <div className="min-w-0 flex-1 text-sm">
-                <p className="truncate font-medium text-slate-800">{image?.name}</p>
-                <p className="text-xs text-slate-500">
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
+                  {image?.name}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
                   {image ? `${Math.ceil(image.size / 1024)} KB` : ''}
-                </p>
-                <button
-                  type="button"
-                  onClick={removeImage}
-                  className="mt-2 text-xs font-semibold text-red-600 hover:text-red-700"
-                >
-                  Remove image
-                </button>
-              </div>
-            </div>
+                </Typography>
+                <Box>
+                  <Button
+                    type="button"
+                    size="small"
+                    color="error"
+                    startIcon={<DeleteOutlinedIcon sx={{ fontSize: 16 }} />}
+                    onClick={removeImage}
+                    sx={{ mt: 0.5, ml: -1 }}
+                  >
+                    Remove image
+                  </Button>
+                </Box>
+              </Box>
+            </Box>
           )}
-        </div>
+        </Box>
 
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <Link
-            to="/requests"
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'flex-end',
+            gap: 1.25,
+            pt: 1,
+            borderTop: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          <Button component={Link} to="/requests" variant="outlined" color="inherit" sx={{ borderColor: 'divider' }}>
             Cancel
-          </Link>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          </Button>
+          <Button type="submit" variant="contained" disabled={submitting}>
             {submitting ? 'Submitting...' : 'Submit Request'}
-          </button>
-        </div>
-      </form>
-    </div>
+          </Button>
+        </Box>
+      </Paper>
+    </Box>
   )
 }

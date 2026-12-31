@@ -1,44 +1,26 @@
 import { useEffect, useState } from 'react'
+import { Box, Button, Typography } from '@mui/material'
+import BoltOutlinedIcon from '@mui/icons-material/BoltOutlined'
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined'
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined'
+import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined'
+import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined'
 import { Link } from 'react-router-dom'
 import { getDashboard } from '../api/dashboard.js'
 import { getApiError } from '../api/errors.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import RecentRequests from '../components/RecentRequests.jsx'
 import { LoadingState } from '../components/StateViews.jsx'
 import SummaryCard from '../components/SummaryCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const SUMMARY_CARDS = [
-  {
-    key: 'active',
-    label: 'Active work',
-    icon: 'M13 10V3L4 14h7v7l9-11h-7z',
-    accent: 'bg-amber-50 text-amber-600',
-  },
-  {
-    key: 'ASSIGNED',
-    label: 'Assigned',
-    icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-    accent: 'bg-indigo-50 text-indigo-600',
-  },
-  {
-    key: 'IN_PROGRESS',
-    label: 'In progress',
-    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-    accent: 'bg-sky-50 text-sky-600',
-  },
-  {
-    key: 'RESOLVED',
-    label: 'Resolved',
-    icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
-    accent: 'bg-emerald-50 text-emerald-600',
-  },
-  {
-    key: 'CLOSED',
-    label: 'Closed',
-    icon: 'M5 13l4 4L19 7',
-    accent: 'bg-slate-100 text-slate-600',
-  },
+  { key: 'active', label: 'Active work', icon: <BoltOutlinedIcon />, tone: 'clay' },
+  { key: 'ASSIGNED', label: 'Assigned', icon: <AssignmentOutlinedIcon />, tone: 'primary' },
+  { key: 'IN_PROGRESS', label: 'In progress', icon: <ScheduleOutlinedIcon />, tone: 'warning' },
+  { key: 'RESOLVED', label: 'Resolved', icon: <TaskAltOutlinedIcon />, tone: 'success' },
+  { key: 'CLOSED', label: 'Closed', icon: <ArchiveOutlinedIcon />, tone: 'neutral' },
 ]
 
 export default function TechnicianDashboardPage() {
@@ -77,62 +59,73 @@ export default function TechnicianDashboardPage() {
   }
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Technician Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Welcome back, {user?.name}. See your assigned work and update progress.
-          </p>
-        </div>
-        <Link
-          to="/tasks"
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-        >
-          My tasks
-        </Link>
-      </div>
+    <Box>
+      <PageHeader
+        eyebrow="Technician desk"
+        title="Field Queue"
+        description={`Welcome back, ${user?.name || 'technician'}. Here is your assigned workload and latest updates.`}
+        actions={
+          <Button component={Link} to="/tasks" variant="contained">
+            Open my tasks
+          </Button>
+        }
+      />
 
-      <ErrorAlert message={error} className="mb-4" />
+      <ErrorAlert message={error} sx={{ mb: 2 }} />
 
       {loading ? (
         <LoadingState label="Loading your dashboard..." />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(5, 1fr)' },
+            }}
+          >
             {SUMMARY_CARDS.map((card) => (
               <SummaryCard
                 key={card.key}
                 label={card.label}
                 value={valueFor(card.key)}
                 icon={card.icon}
-                accent={card.accent}
+                tone={card.tone}
               />
             ))}
-          </div>
+          </Box>
 
-          <section className="mt-6">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <Box sx={{ mt: 3 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'flex-end',
+                justifyContent: 'space-between',
+                gap: 1,
+                mb: 1.5,
+              }}
+            >
+              <Box>
+                <Typography variant="h2" sx={{ fontSize: '1.05rem' }}>
                   Recent assignments
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Requests assigned to you. Open a task to update its status.
-                </p>
-              </div>
-              <Link to="/tasks" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Requests assigned to you. Open one to update its status.
+                </Typography>
+              </Box>
+              <Button component={Link} to="/tasks" size="small">
                 View all tasks
-              </Link>
-            </div>
+              </Button>
+            </Box>
             <RecentRequests
               requests={dashboard?.recentRequests}
               emptyTitle="No assignments yet"
               emptyDescription="Requests assigned to you by the college admin will appear here."
             />
-          </section>
+          </Box>
         </>
       )}
-    </div>
+    </Box>
   )
 }

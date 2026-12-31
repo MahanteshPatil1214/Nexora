@@ -1,12 +1,29 @@
 import { useEffect, useState } from 'react'
+import {
+  Alert,
+  Box,
+  Button,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Paper,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from '@mui/material'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import { createCategory, listCategories, updateCategory } from '../api/categories.js'
 import { listDepartments } from '../api/departments.js'
 import { getApiError } from '../api/errors.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import { EmptyState, LoadingState } from '../components/StateViews.jsx'
-
-const inputClass =
-  'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200'
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState([])
@@ -113,71 +130,78 @@ export default function CategoriesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Categories</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Group request types by department. Requesters choose a category when submitting.
-        </p>
-      </div>
+    <Box sx={{ maxWidth: 960 }}>
+      <PageHeader
+        eyebrow="Reference data"
+        title="Categories"
+        description="Group request types by department. Students choose a category when submitting."
+      />
 
-      <ErrorAlert message={error} className="mb-4" />
+      <ErrorAlert message={error} sx={{ mb: 2 }} />
       {flash && (
-        <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <Alert severity="success" role="status" sx={{ mb: 2 }}>
           {flash}
-        </div>
+        </Alert>
       )}
-
       {!loading && departments.length === 0 && (
-        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <Alert severity="warning" sx={{ mb: 2 }}>
           Create at least one department before adding categories.
-        </div>
+        </Alert>
       )}
 
-      <form
+      <Paper
+        component="form"
         onSubmit={handleCreate}
-        className="mb-6 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        variant="outlined"
+        noValidate
+        sx={{
+          mb: 3,
+          p: 2.5,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'flex-end',
+          gap: 2,
+        }}
       >
-        <div className="min-w-[180px] flex-1">
-          <label htmlFor="new-category" className="block text-sm font-medium text-slate-700">
-            New category
-          </label>
-          <input
-            id="new-category"
-            type="text"
-            maxLength={100}
-            value={newName}
-            onChange={(event) => setNewName(event.target.value)}
-            placeholder="e.g. Electrical"
-            className={`mt-1 w-full ${inputClass}`}
-          />
-        </div>
-        <div className="min-w-[180px]">
-          <label htmlFor="new-category-department" className="block text-sm font-medium text-slate-700">
-            Department
-          </label>
-          <select
+        <TextField
+          id="new-category"
+          label="New category"
+          size="small"
+          value={newName}
+          onChange={(event) => setNewName(event.target.value)}
+          placeholder="e.g. Electrical"
+          slotProps={{ htmlInput: { maxLength: 100 } }}
+          sx={{ flex: '1 1 220px' }}
+        />
+        <FormControl size="small" sx={{ flex: '0 1 240px', minWidth: 200 }}>
+          <InputLabel id="new-category-department-label">Department</InputLabel>
+          <Select
+            labelId="new-category-department-label"
             id="new-category-department"
+            label="Department"
             value={newDepartmentId}
             onChange={(event) => setNewDepartmentId(event.target.value)}
-            className={`mt-1 w-full ${inputClass}`}
           >
-            <option value="">Select department</option>
+            <MenuItem value="">
+              <em>Select department</em>
+            </MenuItem>
             {departments.map((department) => (
-              <option key={department.id} value={department.id}>
+              <MenuItem key={department.id} value={String(department.id)}>
                 {department.name}
-              </option>
+              </MenuItem>
             ))}
-          </select>
-        </div>
-        <button
+          </Select>
+        </FormControl>
+        <Button
           type="submit"
+          variant="contained"
+          startIcon={<AddOutlinedIcon />}
           disabled={creating || departments.length === 0}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          sx={{ height: 40 }}
         >
           {creating ? 'Adding...' : 'Add Category'}
-        </button>
-      </form>
+        </Button>
+      </Paper>
 
       {loading ? (
         <LoadingState label="Loading categories..." />
@@ -187,92 +211,105 @@ export default function CategoriesPage() {
           description="Add a category and link it to a department using the form above."
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Department</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {categories.map((category) => {
-                  const isEditing = editingId === category.id
-                  return (
-                    <tr key={category.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3">
-                        {isEditing ? (
-                          <input
-                            type="text"
-                            maxLength={100}
-                            value={editName}
-                            onChange={(event) => setEditName(event.target.value)}
-                            aria-label={`New name for ${category.name}`}
-                            className={`w-full max-w-xs ${inputClass}`}
-                            autoFocus
-                          />
-                        ) : (
-                          <span className="font-medium text-slate-900">{category.name}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        {isEditing ? (
-                          <select
+        <TableContainer component={Paper} variant="outlined">
+          <Table size="small" sx={{ minWidth: 560 }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>Category</TableCell>
+                <TableCell>Department</TableCell>
+                <TableCell align="right">Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {categories.map((category) => {
+                const isEditing = editingId === category.id
+                return (
+                  <TableRow key={category.id} hover>
+                    <TableCell>
+                      {isEditing ? (
+                        <TextField
+                          size="small"
+                          value={editName}
+                          onChange={(event) => setEditName(event.target.value)}
+                          slotProps={{
+                            htmlInput: {
+                              maxLength: 100,
+                              'aria-label': `New name for ${category.name}`,
+                            },
+                          }}
+                          autoFocus
+                          sx={{ width: '100%', maxWidth: 280 }}
+                        />
+                      ) : (
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {category.name}
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {isEditing ? (
+                        <FormControl size="small" sx={{ width: '100%', maxWidth: 280 }}>
+                          <Select
                             value={editDepartmentId}
                             onChange={(event) => setEditDepartmentId(event.target.value)}
-                            aria-label={`Department for ${category.name}`}
-                            className={`w-full max-w-xs ${inputClass}`}
+                            inputProps={{
+                              'aria-label': `Department for ${category.name}`,
+                            }}
                           >
                             {departments.map((department) => (
-                              <option key={department.id} value={department.id}>
+                              <MenuItem key={department.id} value={String(department.id)}>
                                 {department.name}
-                              </option>
+                              </MenuItem>
                             ))}
-                          </select>
-                        ) : (
-                          <span className="text-slate-600">{category.departmentName}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {isEditing ? (
-                          <div className="flex justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={cancelEdit}
-                              disabled={savingId === category.id}
-                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleSave(category)}
-                              disabled={savingId === category.id}
-                              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-                            >
-                              {savingId === category.id ? 'Saving...' : 'Save'}
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => startEdit(category)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          </Select>
+                        </FormControl>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary">
+                          {category.departmentName}
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      {isEditing ? (
+                        <Box sx={{ display: 'inline-flex', gap: 1 }}>
+                          <Button
+                            size="small"
+                            color="inherit"
+                            variant="outlined"
+                            onClick={cancelEdit}
+                            disabled={savingId === category.id}
+                            sx={{ borderColor: 'divider' }}
                           >
-                            Edit
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                            Cancel
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="contained"
+                            onClick={() => handleSave(category)}
+                            disabled={savingId === category.id}
+                          >
+                            {savingId === category.id ? 'Saving...' : 'Save'}
+                          </Button>
+                        </Box>
+                      ) : (
+                        <Button
+                          size="small"
+                          color="inherit"
+                          variant="outlined"
+                          onClick={() => startEdit(category)}
+                          sx={{ borderColor: 'divider' }}
+                        >
+                          Edit
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
-    </div>
+    </Box>
   )
 }

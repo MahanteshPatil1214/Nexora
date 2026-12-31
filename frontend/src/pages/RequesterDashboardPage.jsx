@@ -1,44 +1,27 @@
 import { useEffect, useState } from 'react'
+import { Alert, Box, Button, Typography } from '@mui/material'
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined'
+import RadioButtonUncheckedOutlinedIcon from '@mui/icons-material/RadioButtonUncheckedOutlined'
+import AutorenewOutlinedIcon from '@mui/icons-material/AutorenewOutlined'
+import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined'
+import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined'
+import AddIcon from '@mui/icons-material/Add'
 import { Link } from 'react-router-dom'
 import { getDashboard } from '../api/dashboard.js'
 import { getApiError } from '../api/errors.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import RecentRequests from '../components/RecentRequests.jsx'
 import { LoadingState } from '../components/StateViews.jsx'
 import SummaryCard from '../components/SummaryCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const SUMMARY_CARDS = [
-  {
-    key: 'total',
-    label: 'My requests',
-    icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-    accent: 'bg-indigo-50 text-indigo-600',
-  },
-  {
-    key: 'OPEN',
-    label: 'Open',
-    icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-    accent: 'bg-sky-50 text-sky-600',
-  },
-  {
-    key: 'IN_PROGRESS',
-    label: 'In progress',
-    icon: 'M13 10V3L4 14h7v7l9-11h-7z',
-    accent: 'bg-amber-50 text-amber-600',
-  },
-  {
-    key: 'RESOLVED',
-    label: 'Resolved',
-    icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
-    accent: 'bg-emerald-50 text-emerald-600',
-  },
-  {
-    key: 'CLOSED',
-    label: 'Closed',
-    icon: 'M5 13l4 4L19 7',
-    accent: 'bg-slate-100 text-slate-600',
-  },
+  { key: 'total', label: 'My requests', icon: <AssignmentOutlinedIcon />, tone: 'primary' },
+  { key: 'OPEN', label: 'Open', icon: <RadioButtonUncheckedOutlinedIcon />, tone: 'info' },
+  { key: 'IN_PROGRESS', label: 'In progress', icon: <AutorenewOutlinedIcon />, tone: 'warning' },
+  { key: 'RESOLVED', label: 'Resolved', icon: <TaskAltOutlinedIcon />, tone: 'success' },
+  { key: 'CLOSED', label: 'Closed', icon: <ArchiveOutlinedIcon />, tone: 'neutral' },
 ]
 
 export default function RequesterDashboardPage() {
@@ -73,83 +56,93 @@ export default function RequesterDashboardPage() {
   const awaitingConfirmation = dashboard?.byStatus?.RESOLVED ?? 0
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Student Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Welcome back, {user?.name}. Track your campus requests and confirm when they are fixed.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link
-            to="/requests"
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            My requests
-          </Link>
-          <Link
-            to="/requests/new"
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-          >
-            + New Request
-          </Link>
-        </div>
-      </div>
+    <Box>
+      <PageHeader
+        eyebrow="Student desk"
+        title="Your Requests"
+        description={`Welcome back, ${user?.name || 'student'}. Report new campus issues and confirm when they are fixed.`}
+        actions={
+          <>
+            <Button component={Link} to="/requests" variant="outlined" color="inherit" sx={{ borderColor: 'divider' }}>
+              My requests
+            </Button>
+            <Button component={Link} to="/requests/new" variant="contained" startIcon={<AddIcon />}>
+              New Request
+            </Button>
+          </>
+        }
+      />
 
-      <ErrorAlert message={error} className="mb-4" />
+      <ErrorAlert message={error} sx={{ mb: 2 }} />
 
       {loading ? (
         <LoadingState label="Loading your dashboard..." />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', lg: 'repeat(5, 1fr)' },
+            }}
+          >
             {SUMMARY_CARDS.map((card) => (
               <SummaryCard
                 key={card.key}
                 label={card.label}
                 value={valueFor(card.key)}
                 icon={card.icon}
-                accent={card.accent}
+                tone={card.tone}
               />
             ))}
-          </div>
+          </Box>
 
           {awaitingConfirmation > 0 && (
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-              <p>
-                You have <span className="font-semibold">{awaitingConfirmation}</span>{' '}
-                resolved request{awaitingConfirmation === 1 ? '' : 's'} waiting for your confirmation.
-              </p>
-              <Link
-                to="/requests?status=RESOLVED"
-                className="font-semibold text-emerald-900 underline hover:text-emerald-700"
-              >
-                Review resolved requests
-              </Link>
-            </div>
+            <Alert
+              severity="success"
+              sx={{ mt: 2.5 }}
+              action={
+                <Button component={Link} to="/requests?status=RESOLVED" color="inherit" size="small">
+                  Review
+                </Button>
+              }
+            >
+              You have <strong>{awaitingConfirmation}</strong> resolved request
+              {awaitingConfirmation === 1 ? '' : 's'} waiting for your confirmation.
+            </Alert>
           )}
 
-          <section className="mt-6">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <Box sx={{ mt: 3 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'flex-end',
+                justifyContent: 'space-between',
+                gap: 1,
+                mb: 1.5,
+              }}
+            >
+              <Box>
+                <Typography variant="h2" sx={{ fontSize: '1.05rem' }}>
                   Recent requests
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">Your latest submitted issues.</p>
-              </div>
-              <Link to="/requests" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Your latest submissions.
+                </Typography>
+              </Box>
+              <Button component={Link} to="/requests" size="small" color="primary">
                 View all
-              </Link>
-            </div>
+              </Button>
+            </Box>
             <RecentRequests
               requests={dashboard?.recentRequests}
               emptyTitle="No requests yet"
               emptyDescription="Submit your first campus request and it will appear here."
             />
-          </section>
+          </Box>
         </>
       )}
-    </div>
+    </Box>
   )
 }

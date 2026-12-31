@@ -1,8 +1,65 @@
 import { useEffect, useState } from 'react'
+import {
+  Box,
+  Chip,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Paper,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material'
 import { getApiError } from '../api/errors.js'
 import { getRecurringReport, getWorkloadReport } from '../api/reports.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import { LoadingState } from '../components/StateViews.jsx'
+
+function SectionHeader({ title, description, action }) {
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        gap: 2,
+        px: { xs: 2, sm: 2.5 },
+        py: 2,
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+      }}
+    >
+      <Box>
+        <Typography variant="overline" color="text.secondary">
+          {title}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+          {description}
+        </Typography>
+      </Box>
+      {action}
+    </Box>
+  )
+}
+
+function InlineNote({ children }) {
+  return (
+    <Typography
+      variant="body2"
+      color="text.secondary"
+      sx={{ px: 2.5, py: 4, textAlign: 'center' }}
+    >
+      {children}
+    </Typography>
+  )
+}
 
 export default function ReportsPage() {
   const [workload, setWorkload] = useState([])
@@ -33,146 +90,146 @@ export default function ReportsPage() {
   }, [minCount])
 
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Reports</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Technician workload and repeating issues surfaced from all requests.
-        </p>
-      </div>
+    <Box>
+      <PageHeader
+        eyebrow="College office"
+        title="Reports"
+        description="Technician workload and repeating issues surfaced from all requests."
+      />
 
-      <ErrorAlert message={error} className="mb-4" />
+      <ErrorAlert message={error} sx={{ mb: 2 }} />
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 px-5 py-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-            Technician Workload
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Active work includes assigned, in progress and reopened requests.
-          </p>
-        </div>
+      <Paper component="section" variant="outlined">
+        <SectionHeader
+          title="Technician Workload"
+          description="Active work includes assigned, in progress and reopened requests."
+        />
 
         {loading ? (
-          <div className="p-4">
+          <Box sx={{ p: 2 }}>
             <LoadingState label="Loading workload..." />
-          </div>
+          </Box>
         ) : workload.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-500">
-            No technician accounts have been created yet.
-          </p>
+          <InlineNote>No technician accounts have been created yet.</InlineNote>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-5 py-3">Technician</th>
-                  <th className="px-4 py-3">Department</th>
-                  <th className="px-4 py-3 text-right">Active</th>
-                  <th className="px-4 py-3 text-right">Assigned</th>
-                  <th className="px-4 py-3 text-right">In Progress</th>
-                  <th className="px-4 py-3 text-right">Resolved</th>
-                  <th className="px-4 py-3 text-right">Closed</th>
-                  <th className="px-5 py-3 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+          <TableContainer>
+            <Table size="small" sx={{ minWidth: 760 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Technician</TableCell>
+                  <TableCell>Department</TableCell>
+                  <TableCell align="right">Active</TableCell>
+                  <TableCell align="right">Assigned</TableCell>
+                  <TableCell align="right">In Progress</TableCell>
+                  <TableCell align="right">Resolved</TableCell>
+                  <TableCell align="right">Closed</TableCell>
+                  <TableCell align="right">Total</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {workload.map((technician) => (
-                  <tr key={technician.technicianId} className="hover:bg-slate-50">
-                    <td className="px-5 py-3">
-                      <p className="font-medium text-slate-900">{technician.name}</p>
-                      <p className="text-xs text-slate-500">{technician.email}</p>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {technician.departmentName || <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-indigo-700">
+                  <TableRow key={technician.technicianId} hover>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {technician.name}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {technician.email}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      {technician.departmentName || (
+                        <Box component="span" sx={{ color: 'text.disabled' }}>
+                          —
+                        </Box>
+                      )}
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600, color: 'primary.main' }}>
                       {technician.active}
-                    </td>
-                    <td className="px-4 py-3 text-right text-slate-700">{technician.assigned}</td>
-                    <td className="px-4 py-3 text-right text-slate-700">{technician.inProgress}</td>
-                    <td className="px-4 py-3 text-right text-slate-700">{technician.resolved}</td>
-                    <td className="px-4 py-3 text-right text-slate-700">{technician.closed}</td>
-                    <td className="px-5 py-3 text-right font-semibold text-slate-900">
+                    </TableCell>
+                    <TableCell align="right">{technician.assigned}</TableCell>
+                    <TableCell align="right">{technician.inProgress}</TableCell>
+                    <TableCell align="right">{technician.resolved}</TableCell>
+                    <TableCell align="right">{technician.closed}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>
                       {technician.totalAssigned}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-      </section>
+      </Paper>
 
-      <section className="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 px-5 py-4">
-          <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Recurring Issues
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Same category and location reported repeatedly.
-            </p>
-          </div>
-          <div>
-            <label htmlFor="recurring-min-count" className="block text-xs font-medium text-slate-600">
-              Minimum reports
-            </label>
-            <select
-              id="recurring-min-count"
-              value={minCount}
-              onChange={(event) => setMinCount(Number(event.target.value))}
-              className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            >
-              {[2, 3, 5, 10].map((value) => (
-                <option key={value} value={value}>
-                  {value}+
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+      <Paper component="section" variant="outlined" sx={{ mt: 3 }}>
+        <SectionHeader
+          title="Recurring Issues"
+          description="Same category and location reported repeatedly."
+          action={
+            <FormControl size="small" sx={{ minWidth: 150 }}>
+              <InputLabel id="recurring-min-count-label">Minimum reports</InputLabel>
+              <Select
+                labelId="recurring-min-count-label"
+                id="recurring-min-count"
+                label="Minimum reports"
+                value={minCount}
+                onChange={(event) => setMinCount(Number(event.target.value))}
+              >
+                {[2, 3, 5, 10].map((value) => (
+                  <MenuItem key={value} value={value}>
+                    {value}+
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          }
+        />
 
         {loading ? (
-          <div className="p-4">
+          <Box sx={{ p: 2 }}>
             <LoadingState label="Loading recurring issues..." />
-          </div>
+          </Box>
         ) : recurring.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-500">
+          <InlineNote>
             No category and location combination has been reported {minCount}+ times.
-          </p>
+          </InlineNote>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-5 py-3">Category</th>
-                  <th className="px-4 py-3">Department</th>
-                  <th className="px-4 py-3">Location</th>
-                  <th className="px-5 py-3 text-right">Requests</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+          <TableContainer>
+            <Table size="small" sx={{ minWidth: 560 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Category</TableCell>
+                  <TableCell>Department</TableCell>
+                  <TableCell>Location</TableCell>
+                  <TableCell align="right">Requests</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {recurring.map((issue) => (
-                  <tr
-                    key={`${issue.categoryId}-${issue.location}`}
-                    className="hover:bg-slate-50"
-                  >
-                    <td className="px-5 py-3 font-medium text-slate-900">{issue.categoryName}</td>
-                    <td className="px-4 py-3 text-slate-600">{issue.departmentName}</td>
-                    <td className="px-4 py-3 text-slate-700">{issue.location}</td>
-                    <td className="px-5 py-3 text-right">
-                      <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
-                        {issue.count}
-                      </span>
-                    </td>
-                  </tr>
+                  <TableRow key={`${issue.categoryId}-${issue.location}`} hover>
+                    <TableCell sx={{ fontWeight: 600 }}>{issue.categoryName}</TableCell>
+                    <TableCell>{issue.departmentName}</TableCell>
+                    <TableCell>{issue.location}</TableCell>
+                    <TableCell align="right">
+                      <Chip
+                        size="small"
+                        label={issue.count}
+                        sx={{
+                          bgcolor: '#FAF0DD',
+                          color: '#7D4E11',
+                          border: '1px solid #EAD2A4',
+                        }}
+                        variant="outlined"
+                      />
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-      </section>
-    </div>
+      </Paper>
+    </Box>
   )
 }

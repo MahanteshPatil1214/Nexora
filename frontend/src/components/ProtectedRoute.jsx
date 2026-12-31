@@ -1,3 +1,4 @@
+import { Box, CircularProgress, Typography } from '@mui/material'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
@@ -7,12 +8,21 @@ export default function ProtectedRoute({ roles }) {
 
   if (initializing) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="flex items-center gap-3 text-sm text-slate-600">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+      <Box
+        sx={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 1.5,
+          bgcolor: 'background.default',
+        }}
+      >
+        <CircularProgress size={22} thickness={5} />
+        <Typography variant="body2" color="text.secondary">
           Loading Nexora...
-        </div>
-      </div>
+        </Typography>
+      </Box>
     )
   }
 

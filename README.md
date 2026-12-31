@@ -5,7 +5,7 @@ issues with photos, administrators assign them to technicians, and everyone trac
 progress through a controlled workflow from **OPEN** to **CLOSED**.
 
 - **Backend:** Java 21, Spring Boot 4.2, Spring Security + JWT, Spring Data JPA, Flyway, PostgreSQL 17
-- **Frontend:** React 19, Vite 8, Tailwind CSS 4, React Router, Axios, Recharts
+- **Frontend:** React 19, Vite 8, Material UI (MUI) 9 with a custom theme, Emotion, IBM Plex fonts, React Router, Axios, Recharts
 - **Docs / deployment:** OpenAPI (Swagger UI), Docker, Docker Compose
 
 ---

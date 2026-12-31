@@ -1,3 +1,8 @@
+import { Box, ButtonBase, Paper, Typography } from '@mui/material'
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
+import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined'
+import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined'
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined'
 import { Link, Navigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -6,26 +11,26 @@ const PORTALS = [
   {
     key: 'student',
     label: 'Student',
-    description: 'Raise campus requests and track them to closure.',
+    description: 'Report campus issues and follow them until they are fixed.',
     to: '/login/student',
-    accent: 'border-indigo-200 bg-indigo-50 text-indigo-700',
-    icon: 'M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.42A12 12 0 0112 21a12 12 0 01-6.16-10.42L12 14z',
+    icon: SchoolOutlinedIcon,
+    tone: { bg: '#E6F0EC', fg: '#1F5C4A', border: '#C6DDD3' },
   },
   {
     key: 'technician',
     label: 'Technician',
-    description: 'Work on assigned requests and update their progress.',
+    description: 'Pick up assigned work and update progress from the field.',
     to: '/login/technician',
-    accent: 'border-amber-200 bg-amber-50 text-amber-700',
-    icon: 'M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75 3.75 2.25 7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z',
+    icon: BuildOutlinedIcon,
+    tone: { bg: '#F8EBE2', fg: '#9A4E29', border: '#EAD0BE' },
   },
   {
     key: 'admin',
     label: 'College Admin',
-    description: 'Assign technicians and monitor institute-wide reports.',
+    description: 'Assign technicians and keep an eye on the whole institute.',
     to: '/login/admin',
-    accent: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
+    icon: AdminPanelSettingsOutlinedIcon,
+    tone: { bg: '#EAF0F3', fg: '#2D5C70', border: '#CBDCE4' },
   },
 ]
 
@@ -38,47 +43,81 @@ export default function LoginLandingPage() {
 
   return (
     <AuthShell
-      title="Choose how you sign in"
-      subtitle="Nexora has a separate sign-in portal for each campus role."
+      title="Sign in to Nexora"
+      subtitle="Pick the desk that matches your role. Each role has its own sign-in."
       footer={
         <>
           New student?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
+          <Typography
+            component={Link}
+            to="/register"
+            variant="body2"
+            sx={{ color: 'primary.main', fontWeight: 600, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+          >
             Create a student account
-          </Link>
+          </Typography>
         </>
       }
     >
-      <div className="space-y-3">
-        {PORTALS.map((portal) => (
-          <Link
-            key={portal.key}
-            to={portal.to}
-            className="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
-          >
-            <span
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${portal.accent}`}
+      <Box sx={{ display: 'grid', gap: 1.25 }}>
+        {PORTALS.map((portal) => {
+          const Icon = portal.icon
+          return (
+            <Paper
+              key={portal.key}
+              variant="outlined"
+              sx={{ overflow: 'hidden', transition: 'border-color 140ms ease, background-color 140ms ease' }}
             >
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path strokeLinecap="round" strokeLinejoin="round" d={portal.icon} />
-              </svg>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-slate-900">{portal.label}</span>
-              <span className="mt-0.5 block text-sm text-slate-600">{portal.description}</span>
-            </span>
-            <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </Link>
-        ))}
-      </div>
+              <ButtonBase
+                component={Link}
+                to={portal.to}
+                sx={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.75,
+                  justifyContent: 'flex-start',
+                  textAlign: 'left',
+                  px: 1.75,
+                  py: 1.75,
+                  '&:hover': { bgcolor: '#FAF8F3' },
+                  '&:hover .nx-portal-arrow': { color: 'primary.main', transform: 'translateX(2px)' },
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 42,
+                    height: 42,
+                    flexShrink: 0,
+                    borderRadius: 1.5,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    bgcolor: portal.tone.bg,
+                    color: portal.tone.fg,
+                    border: '1px solid',
+                    borderColor: portal.tone.border,
+                  }}
+                >
+                  <Icon sx={{ fontSize: 22 }} />
+                </Box>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography sx={{ fontWeight: 600, fontSize: '0.9rem', lineHeight: 1.3 }}>
+                    {portal.label}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
+                    {portal.description}
+                  </Typography>
+                </Box>
+                <ArrowForwardIcon
+                  className="nx-portal-arrow"
+                  sx={{ fontSize: 18, color: '#A39C8E', transition: 'all 140ms ease', flexShrink: 0 }}
+                />
+              </ButtonBase>
+            </Paper>
+          )
+        })}
+      </Box>
     </AuthShell>
   )
 }

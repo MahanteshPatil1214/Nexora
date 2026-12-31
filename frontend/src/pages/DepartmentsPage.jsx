@@ -1,11 +1,24 @@
 import { useEffect, useState } from 'react'
+import {
+  Alert,
+  Box,
+  Button,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from '@mui/material'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import { createDepartment, listDepartments, updateDepartment } from '../api/departments.js'
 import { getApiError } from '../api/errors.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
+import PageHeader from '../components/PageHeader.jsx'
 import { EmptyState, LoadingState } from '../components/StateViews.jsx'
-
-const inputClass =
-  'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200'
 
 export default function DepartmentsPage() {
   const [departments, setDepartments] = useState([])
@@ -97,45 +110,54 @@ export default function DepartmentsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Departments</h1>
-        <p className="mt-1 text-sm text-slate-600">Organise categories under departments.</p>
-      </div>
+    <Box sx={{ maxWidth: 820 }}>
+      <PageHeader
+        eyebrow="Reference data"
+        title="Departments"
+        description="Organise categories under departments."
+      />
 
-      <ErrorAlert message={error} className="mb-4" />
+      <ErrorAlert message={error} sx={{ mb: 2 }} />
       {flash && (
-        <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <Alert severity="success" role="status" sx={{ mb: 2 }}>
           {flash}
-        </div>
+        </Alert>
       )}
 
-      <form
+      <Paper
+        component="form"
         onSubmit={handleCreate}
-        className="mb-6 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+        variant="outlined"
+        noValidate
+        sx={{
+          mb: 3,
+          p: 2.5,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'flex-end',
+          gap: 2,
+        }}
       >
-        <div className="min-w-[200px] flex-1">
-          <label htmlFor="new-department" className="block text-sm font-medium text-slate-700">
-            New department
-          </label>
-          <input
-            id="new-department"
-            type="text"
-            maxLength={100}
-            value={newName}
-            onChange={(event) => setNewName(event.target.value)}
-            placeholder="e.g. Information Technology"
-            className={`mt-1 w-full ${inputClass}`}
-          />
-        </div>
-        <button
+        <TextField
+          id="new-department"
+          label="New department"
+          size="small"
+          value={newName}
+          onChange={(event) => setNewName(event.target.value)}
+          placeholder="e.g. Information Technology"
+          slotProps={{ htmlInput: { maxLength: 100 } }}
+          sx={{ flex: '1 1 260px' }}
+        />
+        <Button
           type="submit"
+          variant="contained"
+          startIcon={<AddOutlinedIcon />}
           disabled={creating}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          sx={{ height: 40 }}
         >
           {creating ? 'Adding...' : 'Add Department'}
-        </button>
-      </form>
+        </Button>
+      </Paper>
 
       {loading ? (
         <LoadingState label="Loading departments..." />
@@ -145,71 +167,81 @@ export default function DepartmentsPage() {
           description="Add the first department using the form above."
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Department</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+        <TableContainer component={Paper} variant="outlined">
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Department</TableCell>
+                <TableCell align="right">Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {departments.map((department) => {
                 const isEditing = editingId === department.id
                 return (
-                  <tr key={department.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3">
+                  <TableRow key={department.id} hover>
+                    <TableCell>
                       {isEditing ? (
-                        <input
-                          type="text"
-                          maxLength={100}
+                        <TextField
+                          size="small"
                           value={editName}
                           onChange={(event) => setEditName(event.target.value)}
-                          aria-label={`New name for ${department.name}`}
-                          className={`w-full max-w-sm ${inputClass}`}
+                          slotProps={{
+                            htmlInput: {
+                              maxLength: 100,
+                              'aria-label': `New name for ${department.name}`,
+                            },
+                          }}
                           autoFocus
+                          sx={{ width: '100%', maxWidth: 380 }}
                         />
                       ) : (
-                        <span className="font-medium text-slate-900">{department.name}</span>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {department.name}
+                        </Typography>
                       )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                       {isEditing ? (
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
+                        <Box sx={{ display: 'inline-flex', gap: 1 }}>
+                          <Button
+                            size="small"
+                            color="inherit"
+                            variant="outlined"
                             onClick={cancelEdit}
                             disabled={savingId === department.id}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            sx={{ borderColor: 'divider' }}
                           >
                             Cancel
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="contained"
                             onClick={() => handleSave(department)}
                             disabled={savingId === department.id}
-                            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                           >
                             {savingId === department.id ? 'Saving...' : 'Save'}
-                          </button>
-                        </div>
+                          </Button>
+                        </Box>
                       ) : (
-                        <button
-                          type="button"
+                        <Button
+                          size="small"
+                          color="inherit"
+                          variant="outlined"
                           onClick={() => startEdit(department)}
-                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          sx={{ borderColor: 'divider' }}
                         >
                           Edit
-                        </button>
+                        </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )
               })}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
-    </div>
+    </Box>
   )
 }

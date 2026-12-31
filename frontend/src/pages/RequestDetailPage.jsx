@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Alert, Box, Link as MuiLink, Paper, Typography } from '@mui/material'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getApiError } from '../api/errors.js'
 import { getRequest } from '../api/requests.js'
@@ -6,6 +8,7 @@ import AdminRequestControls from '../components/AdminRequestControls.jsx'
 import CommentsSection from '../components/CommentsSection.jsx'
 import ErrorAlert from '../components/ErrorAlert.jsx'
 import HistoryTimeline from '../components/HistoryTimeline.jsx'
+import { LoadingState } from '../components/StateViews.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
 import RequestActions from '../components/RequestActions.jsx'
 import RequestAttachments from '../components/RequestAttachments.jsx'
@@ -15,10 +18,43 @@ import { formatDateTime } from '../utils/format.js'
 
 function DetailRow({ label, children }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-slate-100 py-2 last:border-0">
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
-      <dd className="text-right text-sm text-slate-800">{children}</dd>
-    </div>
+    <Box
+      component="div"
+      sx={{
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        gap: 2.5,
+        py: 1.2,
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+        '&:last-of-type': { borderBottom: 0 },
+      }}
+    >
+      <Typography
+        variant="caption"
+        component="dt"
+        sx={{ fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', flexShrink: 0 }}
+        color="text.secondary"
+      >
+        {label}
+      </Typography>
+      <Typography
+        variant="body2"
+        component="dd"
+        sx={{ m: 0, textAlign: 'right', wordBreak: 'break-word', fontWeight: 500 }}
+      >
+        {children}
+      </Typography>
+    </Box>
+  )
+}
+
+function SectionHeading({ children }) {
+  return (
+    <Typography variant="overline" color="text.secondary" component="h2" sx={{ display: 'block' }}>
+      {children}
+    </Typography>
   )
 }
 
@@ -64,23 +100,49 @@ export default function RequestDetailPage() {
   }
 
   const backTo = user?.role === 'TECHNICIAN' ? '/tasks' : '/requests'
+  const backLabel =
+    user?.role === 'ADMIN'
+      ? 'Back to all requests'
+      : user?.role === 'TECHNICIAN'
+        ? 'Back to my tasks'
+        : 'Back to my requests'
+
+  const backLink = (
+    <MuiLink
+      component={Link}
+      to={backTo}
+      underline="hover"
+      variant="body2"
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        color: 'text.secondary',
+        fontWeight: 500,
+      }}
+    >
+      <ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />
+      {backLabel}
+    </MuiLink>
+  )
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-        Loading request...
-      </div>
+      <Box>
+        {backLink}
+        <Box sx={{ mt: 2 }}>
+          <LoadingState label="Loading request..." />
+        </Box>
+      </Box>
     )
   }
 
   if (error || !request) {
     return (
-      <div>
-        <Link to={backTo} className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
-          ← Back
-        </Link>
-        <ErrorAlert message={error || 'Request not found.'} className="mt-4" />
-      </div>
+      <Box>
+        {backLink}
+        <ErrorAlert message={error || 'Request not found.'} sx={{ mt: 2 }} />
+      </Box>
     )
   }
 
@@ -88,95 +150,139 @@ export default function RequestDetailPage() {
   const assignee = request.assignedTo
 
   return (
-    <div>
-      <Link to={backTo} className="text-sm font-medium text-indigo-600 hover:text-indigo-700">
-        ← {user?.role === 'ADMIN' ? 'Back to all requests' : user?.role === 'TECHNICIAN' ? 'Back to my tasks' : 'Back to my requests'}
-      </Link>
+    <Box>
+      {backLink}
 
       {flash && (
-        <div
-          role="status"
-          className={`mt-4 rounded-lg border px-3 py-2 text-sm ${
-            flash.type === 'warning'
-              ? 'border-amber-200 bg-amber-50 text-amber-800'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-          }`}
-        >
+        <Alert severity={flash.type} role="status" sx={{ mt: 2 }}>
           {flash.message}
-        </div>
+        </Alert>
       )}
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold tracking-wide text-indigo-600">{request.requestNo}</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{request.title}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <StatusBadge status={request.status} />
-            <PriorityBadge priority={request.priority} />
-            <span className="text-xs text-slate-500">Created {formatDateTime(request.createdAt)}</span>
-          </div>
-        </div>
-      </div>
+      <Box sx={{ mt: 2, mb: 3 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            fontFamily: "'IBM Plex Mono', monospace",
+            fontWeight: 500,
+            color: 'primary.main',
+            letterSpacing: '0.03em',
+          }}
+        >
+          {request.requestNo}
+        </Typography>
+        <Typography variant="h1" sx={{ mt: 0.5 }}>
+          {request.title}
+        </Typography>
+        <Box sx={{ mt: 1.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+          <StatusBadge status={request.status} />
+          <PriorityBadge priority={request.priority} />
+          <Typography variant="caption" color="text.secondary">
+            Created {formatDateTime(request.createdAt)}
+          </Typography>
+        </Box>
+      </Box>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Description</h2>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-800">
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 3,
+          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 2fr) minmax(280px, 1fr)' },
+          alignItems: 'start',
+        }}
+      >
+        <Box sx={{ display: 'grid', gap: 3 }}>
+          <Paper component="section" variant="outlined" sx={{ p: 2.5 }}>
+            <SectionHeading>Description</SectionHeading>
+            <Typography
+              variant="body1"
+              sx={{ mt: 1.5, whiteSpace: 'pre-wrap', color: 'text.primary' }}
+            >
               {request.description}
-            </p>
+            </Typography>
             {request.resolutionNotes && (
-              <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+              <Box
+                sx={{
+                  mt: 2.5,
+                  p: 2,
+                  borderRadius: 1.5,
+                  border: '1px solid #BFDAC9',
+                  bgcolor: '#E8F2EC',
+                }}
+              >
+                <Typography
+                  variant="overline"
+                  component="h3"
+                  sx={{ color: '#23573C', display: 'block' }}
+                >
                   Resolution Notes
-                </h3>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-emerald-900">
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ mt: 1, whiteSpace: 'pre-wrap', color: '#1D4630' }}
+                >
                   {request.resolutionNotes}
-                </p>
-              </div>
+                </Typography>
+              </Box>
             )}
-          </section>
+          </Paper>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Photos</h2>
+          <Paper component="section" variant="outlined" sx={{ p: 2.5 }}>
+            <Box sx={{ mb: 1.75 }}>
+              <SectionHeading>Photos</SectionHeading>
+            </Box>
             <RequestAttachments requestId={request.id} />
-          </section>
+          </Paper>
 
           <CommentsSection requestId={request.id} />
-        </div>
+        </Box>
 
-        <aside className="space-y-6">
+        <Box component="aside" sx={{ display: 'grid', gap: 3 }}>
           <AdminRequestControls request={request} onUpdated={handleUpdated} />
           <RequestActions request={request} onUpdated={handleUpdated} />
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Details</h2>
-            <dl className="mt-2">
+          <Paper component="section" variant="outlined" sx={{ p: 2.5 }}>
+            <SectionHeading>Details</SectionHeading>
+            <Box sx={{ mt: 1.5 }}>
               <DetailRow label="Category">{request.categoryName}</DetailRow>
               <DetailRow label="Location">{request.location}</DetailRow>
               <DetailRow label="Created by">
-                <span className="font-medium">{creator?.name}</span>
-                <span className="block text-xs text-slate-500">{creator?.email}</span>
+                <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>
+                  {creator?.name}
+                </Box>
+                <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }}>
+                  {creator?.email}
+                </Box>
               </DetailRow>
               <DetailRow label="Assigned to">
                 {assignee ? (
                   <>
-                    <span className="font-medium">{assignee.name}</span>
-                    <span className="block text-xs text-slate-500">{assignee.email}</span>
+                    <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>
+                      {assignee.name}
+                    </Box>
+                    <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }}>
+                      {assignee.email}
+                    </Box>
                   </>
                 ) : (
-                  <span className="text-slate-400">Unassigned</span>
+                  <Box component="span" sx={{ color: 'text.disabled', fontWeight: 400 }}>
+                    Unassigned
+                  </Box>
                 )}
               </DetailRow>
               <DetailRow label="Updated">{formatDateTime(request.updatedAt)}</DetailRow>
-              {request.resolvedAt && <DetailRow label="Resolved">{formatDateTime(request.resolvedAt)}</DetailRow>}
-              {request.closedAt && <DetailRow label="Closed">{formatDateTime(request.closedAt)}</DetailRow>}
-            </dl>
-          </section>
+              {request.resolvedAt && (
+                <DetailRow label="Resolved">{formatDateTime(request.resolvedAt)}</DetailRow>
+              )}
+              {request.closedAt && (
+                <DetailRow label="Closed">{formatDateTime(request.closedAt)}</DetailRow>
+              )}
+            </Box>
+          </Paper>
 
           <HistoryTimeline requestId={request.id} refreshKey={historyVersion} />
-        </aside>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   )
 }

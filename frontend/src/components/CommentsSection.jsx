@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Alert, Avatar, Box, Button, Chip, Paper, TextField, Typography } from '@mui/material'
+import SendOutlinedIcon from '@mui/icons-material/SendOutlined'
 import { getApiError } from '../api/errors.js'
 import { addComment, listComments } from '../api/requests.js'
-import { formatDateTime, formatLabel } from '../utils/format.js'
+import { formatDateTime } from '../utils/format.js'
+import { roleLabel } from '../utils/roles.js'
 
 function initials(name) {
   if (!name) return '?'
@@ -59,63 +62,109 @@ export default function CommentsSection({ requestId }) {
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+    <Paper variant="outlined" sx={{ p: 2.5 }}>
+      <Typography variant="overline" color="text.secondary">
         Comments{comments.length > 0 ? ` (${comments.length})` : ''}
-      </h2>
+      </Typography>
 
       {loading ? (
-        <p className="mt-3 text-sm text-slate-500">Loading comments...</p>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+          Loading comments...
+        </Typography>
       ) : error ? (
-        <p className="mt-3 text-sm text-red-600">{error}</p>
+        <Alert severity="error" sx={{ mt: 1.5 }}>
+          {error}
+        </Alert>
       ) : comments.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-500">No comments yet. Start the conversation.</p>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+          No comments yet. Start the conversation.
+        </Typography>
       ) : (
-        <ul className="mt-4 space-y-4">
+        <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 2, display: 'grid', gap: 2 }}>
           {comments.map((comment) => (
-            <li key={comment.id} className="flex gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+            <Box component="li" key={comment.id} sx={{ display: 'flex', gap: 1.5 }}>
+              <Avatar
+                sx={{
+                  width: 32,
+                  height: 32,
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  bgcolor: '#E6F0EC',
+                  color: '#1F5C4A',
+                }}
+              >
                 {initials(comment.userName)}
-              </div>
-              <div className="min-w-0 flex-1 rounded-lg bg-slate-50 px-3 py-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-slate-800">{comment.userName}</span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500 ring-1 ring-slate-200">
-                    {formatLabel(comment.userRole)}
-                  </span>
-                  <span className="text-xs text-slate-400">{formatDateTime(comment.createdAt)}</span>
-                </div>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{comment.message}</p>
-              </div>
-            </li>
+              </Avatar>
+              <Box
+                sx={{
+                  minWidth: 0,
+                  flex: 1,
+                  borderRadius: 1.5,
+                  bgcolor: '#FAF8F3',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  px: 1.75,
+                  py: 1.25,
+                }}
+              >
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {comment.userName}
+                  </Typography>
+                  <Chip
+                    size="small"
+                    label={roleLabel(comment.userRole)}
+                    sx={{
+                      height: 19,
+                      fontSize: '0.64rem',
+                      bgcolor: '#FFFFFF',
+                      color: 'text.secondary',
+                      border: '1px solid',
+                      borderColor: 'divider',
+                    }}
+                  />
+                  <Typography variant="caption" color="text.secondary">
+                    {formatDateTime(comment.createdAt)}
+                  </Typography>
+                </Box>
+                <Typography
+                  variant="body2"
+                  sx={{ mt: 0.75, whiteSpace: 'pre-wrap', color: 'text.primary' }}
+                >
+                  {comment.message}
+                </Typography>
+              </Box>
+            </Box>
           ))}
-        </ul>
+        </Box>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-2">
-        <label htmlFor="comment-message" className="sr-only">
-          Add a comment
-        </label>
-        <textarea
+      <Box component="form" onSubmit={handleSubmit} sx={{ mt: 2.5 }}>
+        <TextField
           id="comment-message"
+          label="Add a comment"
+          multiline
           rows={3}
-          maxLength={2000}
+          fullWidth
+          size="small"
+          slotProps={{ htmlInput: { maxLength: 2000 } }}
           value={message}
           onChange={(event) => setMessage(event.target.value)}
-          placeholder="Write a comment..."
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+          error={Boolean(formError)}
+          helperText={formError}
         />
-        {formError && <p className="text-xs text-red-600">{formError}</p>}
-        <div className="flex justify-end">
-          <button
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1.25 }}>
+          <Button
             type="submit"
+            variant="contained"
+            size="small"
             disabled={submitting}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            startIcon={<SendOutlinedIcon sx={{ fontSize: 16 }} />}
           >
             {submitting ? 'Posting...' : 'Post Comment'}
-          </button>
-        </div>
-      </form>
-    </section>
+          </Button>
+        </Box>
+      </Box>
+    </Paper>
   )
 }

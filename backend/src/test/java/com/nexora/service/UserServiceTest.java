@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.nexora.dto.CreateUserRequest;
+import com.nexora.dto.ResetPasswordRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Department;
 import com.nexora.entity.Role;
@@ -179,6 +180,42 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.changeRole(404L, Role.TECHNICIAN, 1L))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void resetTechnicianPassword_replacesStoredHash() {
+        User technician = user(5L, Role.TECHNICIAN);
+        when(userRepository.findById(5L)).thenReturn(Optional.of(technician));
+
+        userService.resetTechnicianPassword(5L, new ResetPasswordRequest("test-new-pass"));
+
+        assertThat(passwordEncoder.matches("test-new-pass", technician.getPasswordHash())).isTrue();
+        assertThat(passwordEncoder.matches("hash", technician.getPasswordHash())).isFalse();
+        verify(userRepository).save(technician);
+    }
+
+    @Test
+    void resetTechnicianPassword_rejectsNonTechnicianAccounts() {
+        User student = user(6L, Role.REQUESTER);
+        when(userRepository.findById(6L)).thenReturn(Optional.of(student));
+
+        assertThatThrownBy(() -> userService.resetTechnicianPassword(
+                6L, new ResetPasswordRequest("test-new-pass")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("technician");
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void resetTechnicianPassword_throwsWhenUserDoesNotExist() {
+        when(userRepository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.resetTechnicianPassword(
+                404L, new ResetPasswordRequest("test-new-pass")))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(userRepository, never()).save(any(User.class));
     }
 
     private static User user(Long id, Role role) {

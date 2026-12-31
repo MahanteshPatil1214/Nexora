@@ -1,11 +1,13 @@
 package com.nexora.service;
 
 import com.nexora.dto.AuthResponse;
+import com.nexora.dto.ChangePasswordRequest;
 import com.nexora.dto.LoginRequest;
 import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
 import com.nexora.entity.User;
+import com.nexora.exception.BadRequestException;
 import com.nexora.exception.ConflictException;
 import com.nexora.exception.ResourceNotFoundException;
 import com.nexora.exception.RoleMismatchException;
@@ -74,6 +76,25 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         return UserResponse.from(user);
+    }
+
+    /**
+     * A signed-in user changes their own password after proving they know
+     * the current one. A wrong current password is a 400 (not 401) so the
+     * frontend does not treat it as an expired session.
+     */
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("New password must be different from your current password");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
     }
 
     private static String normalizeEmail(String email) {

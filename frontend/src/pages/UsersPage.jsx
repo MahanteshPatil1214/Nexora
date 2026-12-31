@@ -4,6 +4,11 @@ import {
   Box,
   Button,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   FormControl,
   InputLabel,
   MenuItem,
@@ -23,8 +28,8 @@ import {
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined'
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import { listDepartments } from '../api/departments.js'
-import { getApiError } from '../api/errors.js'
-import { changeUserRole, createUser, listUsers } from '../api/users.js'
+import { getApiError, getFieldErrors } from '../api/errors.js'
+import { changeUserRole, createUser, listUsers, resetTechnicianPassword } from '../api/users.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { EmptyState, LoadingState } from '../components/StateViews.jsx'
@@ -52,6 +57,11 @@ export default function UsersPage() {
   const [showCreate, setShowCreate] = useState(false)
   const [createForm, setCreateForm] = useState({ name: '', email: '', password: '', departmentId: '' })
   const [creating, setCreating] = useState(false)
+  const [resetTarget, setResetTarget] = useState(null)
+  const [resetForm, setResetForm] = useState({ newPassword: '', confirmPassword: '' })
+  const [resetErrors, setResetErrors] = useState({})
+  const [resetError, setResetError] = useState('')
+  const [resetting, setResetting] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -118,6 +128,67 @@ export default function UsersPage() {
     () => (roleTab === 'ALL' ? users : users.filter((user) => user.role === roleTab)),
     [users, roleTab],
   )
+
+  function openResetDialog(account) {
+    setResetTarget(account)
+    setResetForm({ newPassword: '', confirmPassword: '' })
+    setResetErrors({})
+    setResetError('')
+  }
+
+  function closeResetDialog() {
+    if (resetting) return
+    setResetTarget(null)
+    setResetForm({ newPassword: '', confirmPassword: '' })
+    setResetErrors({})
+    setResetError('')
+  }
+
+  function updateResetField(field) {
+    return (event) => {
+      setResetForm((current) => ({ ...current, [field]: event.target.value }))
+      setResetErrors((current) => ({ ...current, [field]: undefined }))
+    }
+  }
+
+  async function handleResetPassword(event) {
+    event.preventDefault()
+    if (!resetTarget) return
+    setResetError('')
+    const errors = {}
+    if (!resetForm.newPassword) {
+      errors.newPassword = 'Enter a new password.'
+    } else if (resetForm.newPassword.length < 8) {
+      errors.newPassword = 'Password must be at least 8 characters.'
+    } else if (resetForm.newPassword.length > 72) {
+      errors.newPassword = 'Password must be at most 72 characters.'
+    }
+    if (!resetForm.confirmPassword) {
+      errors.confirmPassword = 'Confirm the new password.'
+    } else if (resetForm.confirmPassword !== resetForm.newPassword) {
+      errors.confirmPassword = 'Passwords do not match.'
+    }
+    if (Object.keys(errors).length > 0) {
+      setResetErrors(errors)
+      return
+    }
+
+    setResetting(true)
+    try {
+      await resetTechnicianPassword(resetTarget.id, resetForm.newPassword)
+      setFlash(
+        `Password reset for ${resetTarget.name}. Share the new password with them securely. They can sign in at /login/technician.`,
+      )
+      setResetTarget(null)
+      setResetForm({ newPassword: '', confirmPassword: '' })
+      setResetErrors({})
+    } catch (err) {
+      setResetErrors(getFieldErrors(err))
+      setResetError(getApiError(err, 'Unable to reset the password.'))
+    } finally {
+      setResetting(false)
+    }
+  }
 
   async function handleRoleChange(targetUser, newRole) {
     if (targetUser.role === newRole) return
@@ -271,7 +342,7 @@ export default function UsersPage() {
         <EmptyState title="No users in this role" description="Try another role tab." />
       ) : (
         <TableContainer component={Paper} variant="outlined">
-          <Table size="small" sx={{ minWidth: 820 }}>
+          <Table size="small" sx={{ minWidth: 940 }}>
             <TableHead>
               <TableRow>
                 <TableCell>Name</TableCell>
@@ -280,6 +351,7 @@ export default function UsersPage() {
                 <TableCell>Status</TableCell>
                 <TableCell>Joined</TableCell>
                 <TableCell>Role</TableCell>
+                <TableCell align="right">Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -341,6 +413,24 @@ export default function UsersPage() {
                         ))}
                       </Select>
                     </TableCell>
+                    <TableCell align="right">
+                      {account.role === 'TECHNICIAN' ? (
+                        <Button
+                          type="button"
+                          size="small"
+                          variant="outlined"
+                          color="inherit"
+                          onClick={() => openResetDialog(account)}
+                          sx={{ borderColor: 'divider', whiteSpace: 'nowrap' }}
+                        >
+                          Reset password
+                        </Button>
+                      ) : (
+                        <Typography variant="body2" color="text.disabled">
+                          —
+                        </Typography>
+                      )}
+                    </TableCell>
                   </TableRow>
                 )
               })}
@@ -353,6 +443,69 @@ export default function UsersPage() {
           </Box>
         </TableContainer>
       )}
+
+      <Dialog
+        open={Boolean(resetTarget)}
+        onClose={closeResetDialog}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="reset-password-title"
+      >
+        <Box component="form" onSubmit={handleResetPassword} noValidate>
+          <DialogTitle id="reset-password-title" sx={{ pb: 1 }}>
+            Reset technician password
+          </DialogTitle>
+          <DialogContent>
+            <DialogContentText sx={{ fontSize: '0.9rem', mb: 2 }}>
+              Set a new password for{' '}
+              <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                {resetTarget?.name}
+              </Box>{' '}
+              ({resetTarget?.email}). Share it with them securely; their old password will stop working.
+            </DialogContentText>
+            {resetError && (
+              <Alert severity="error" sx={{ mb: 2 }}>
+                {resetError}
+              </Alert>
+            )}
+            <Box sx={{ display: 'grid', gap: 2, pt: 0.5 }}>
+              <TextField
+                id="reset-new-password"
+                label="New password"
+                type="password"
+                autoComplete="new-password"
+                autoFocus
+                value={resetForm.newPassword}
+                onChange={updateResetField('newPassword')}
+                slotProps={{ htmlInput: { maxLength: 72 } }}
+                fullWidth
+                error={Boolean(resetErrors.newPassword)}
+                helperText={resetErrors.newPassword || '8 to 72 characters.'}
+              />
+              <TextField
+                id="reset-confirm-password"
+                label="Confirm new password"
+                type="password"
+                autoComplete="new-password"
+                value={resetForm.confirmPassword}
+                onChange={updateResetField('confirmPassword')}
+                slotProps={{ htmlInput: { maxLength: 72 } }}
+                fullWidth
+                error={Boolean(resetErrors.confirmPassword)}
+                helperText={resetErrors.confirmPassword}
+              />
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2.5 }}>
+            <Button type="button" variant="outlined" color="inherit" onClick={closeResetDialog} disabled={resetting} sx={{ borderColor: 'divider' }}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="contained" disabled={resetting}>
+              {resetting ? 'Resetting...' : 'Reset password'}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
     </Box>
   )
 }

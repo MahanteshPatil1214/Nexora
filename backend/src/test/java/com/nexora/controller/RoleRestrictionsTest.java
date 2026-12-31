@@ -113,6 +113,10 @@ class RoleRestrictionsTest {
         mockMvc.perform(get("/api/users")).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/reports/workload")).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/reports/recurring")).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/users/5/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"test-new-pass\"}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

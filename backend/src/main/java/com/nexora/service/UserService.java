@@ -1,6 +1,7 @@
 package com.nexora.service;
 
 import com.nexora.dto.CreateUserRequest;
+import com.nexora.dto.ResetPasswordRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Department;
 import com.nexora.entity.Role;
@@ -92,5 +93,22 @@ public class UserService {
         }
         user.setRole(newRole);
         return UserResponse.from(userRepository.save(user));
+    }
+
+    /**
+     * Only admins reach this method (enforced by the security rules). Admins
+     * issue technician logins, so they can also set a new password when a
+     * technician forgets theirs. Student and admin passwords are not changed
+     * here: admins can change their own via /api/auth/change-password.
+     */
+    @Transactional
+    public void resetTechnicianPassword(Long userId, ResetPasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
+        if (user.getRole() != Role.TECHNICIAN) {
+            throw new BadRequestException("Passwords can only be reset for technician accounts");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
     }
 }

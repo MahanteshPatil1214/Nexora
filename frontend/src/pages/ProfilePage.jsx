@@ -7,10 +7,13 @@ import {
   Chip,
   Divider,
   Paper,
+  TextField,
   Typography,
 } from '@mui/material'
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined'
-import { getApiError } from '../api/errors.js'
+import { changePassword } from '../api/auth.js'
+import { getApiError, getFieldErrors } from '../api/errors.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -61,11 +64,22 @@ function DetailRow({ label, children }) {
   )
 }
 
+const EMPTY_PASSWORD_FORM = {
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: '',
+}
+
 export default function ProfilePage() {
   const { user, refreshProfile } = useAuth()
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [flash, setFlash] = useState('')
+  const [passwordForm, setPasswordForm] = useState(EMPTY_PASSWORD_FORM)
+  const [passwordErrors, setPasswordErrors] = useState({})
+  const [passwordError, setPasswordError] = useState('')
+  const [passwordFlash, setPasswordFlash] = useState('')
+  const [changingPassword, setChangingPassword] = useState(false)
 
   async function handleRefresh() {
     setError('')
@@ -81,14 +95,67 @@ export default function ProfilePage() {
     }
   }
 
+  function updatePasswordField(field) {
+    return (event) => {
+      setPasswordForm((current) => ({ ...current, [field]: event.target.value }))
+      setPasswordErrors((current) => ({ ...current, [field]: undefined }))
+    }
+  }
+
+  function validatePasswordForm() {
+    const errors = {}
+    if (!passwordForm.currentPassword) {
+      errors.currentPassword = 'Enter your current password.'
+    }
+    if (!passwordForm.newPassword) {
+      errors.newPassword = 'Enter a new password.'
+    } else if (passwordForm.newPassword.length < 8) {
+      errors.newPassword = 'New password must be at least 8 characters.'
+    } else if (passwordForm.newPassword.length > 72) {
+      errors.newPassword = 'New password must be at most 72 characters.'
+    } else if (passwordForm.newPassword === passwordForm.currentPassword) {
+      errors.newPassword = 'New password must be different from your current password.'
+    }
+    if (!passwordForm.confirmPassword) {
+      errors.confirmPassword = 'Confirm your new password.'
+    } else if (passwordForm.confirmPassword !== passwordForm.newPassword) {
+      errors.confirmPassword = 'Passwords do not match.'
+    }
+    return errors
+  }
+
+  async function handleChangePassword(event) {
+    event.preventDefault()
+    setPasswordError('')
+    setPasswordFlash('')
+    const clientErrors = validatePasswordForm()
+    if (Object.keys(clientErrors).length > 0) {
+      setPasswordErrors(clientErrors)
+      return
+    }
+
+    setChangingPassword(true)
+    try {
+      await changePassword(passwordForm.currentPassword, passwordForm.newPassword)
+      setPasswordForm(EMPTY_PASSWORD_FORM)
+      setPasswordErrors({})
+      setPasswordFlash('Password changed. Use your new password the next time you sign in.')
+    } catch (err) {
+      setPasswordErrors(getFieldErrors(err))
+      setPasswordError(getApiError(err, 'Unable to change your password.'))
+    } finally {
+      setChangingPassword(false)
+    }
+  }
+
   if (!user) return null
 
   return (
-    <Box sx={{ maxWidth: 720 }}>
+    <Box sx={{ maxWidth: 780 }}>
       <PageHeader
         eyebrow="Account"
         title="Profile"
-        description="Your Nexora account details."
+        description="Your Nexora account details and password."
       />
 
       <ErrorAlert message={error} sx={{ mb: 2 }} />
@@ -180,6 +247,87 @@ export default function ProfilePage() {
             sx={{ borderColor: 'divider' }}
           >
             {refreshing ? 'Refreshing...' : 'Refresh profile'}
+          </Button>
+        </Box>
+      </Paper>
+
+      <Paper
+        component="form"
+        onSubmit={handleChangePassword}
+        variant="outlined"
+        noValidate
+        sx={{ mt: 3, p: { xs: 2.5, sm: 3.5 } }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 0.5 }}>
+          <LockOutlinedIcon sx={{ fontSize: 20, color: 'primary.main' }} />
+          <Typography variant="h2" sx={{ fontSize: '1.05rem' }}>
+            Change password
+          </Typography>
+        </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+          Use at least 8 characters. You will stay signed in on this device after changing it.
+        </Typography>
+
+        {passwordError && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {passwordError}
+          </Alert>
+        )}
+        {passwordFlash && (
+          <Alert severity="success" role="status" sx={{ mb: 2 }}>
+            {passwordFlash}
+          </Alert>
+        )}
+
+        <Box sx={{ display: 'grid', gap: 2 }}>
+          <TextField
+            id="current-password"
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            value={passwordForm.currentPassword}
+            onChange={updatePasswordField('currentPassword')}
+            fullWidth
+            error={Boolean(passwordErrors.currentPassword)}
+            helperText={passwordErrors.currentPassword}
+          />
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+            }}
+          >
+            <TextField
+              id="new-password"
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              value={passwordForm.newPassword}
+              onChange={updatePasswordField('newPassword')}
+              slotProps={{ htmlInput: { maxLength: 72 } }}
+              fullWidth
+              error={Boolean(passwordErrors.newPassword)}
+              helperText={passwordErrors.newPassword || '8 to 72 characters.'}
+            />
+            <TextField
+              id="confirm-password"
+              label="Confirm new password"
+              type="password"
+              autoComplete="new-password"
+              value={passwordForm.confirmPassword}
+              onChange={updatePasswordField('confirmPassword')}
+              slotProps={{ htmlInput: { maxLength: 72 } }}
+              fullWidth
+              error={Boolean(passwordErrors.confirmPassword)}
+              helperText={passwordErrors.confirmPassword}
+            />
+          </Box>
+        </Box>
+
+        <Box sx={{ mt: 2.5, display: 'flex', justifyContent: 'flex-end' }}>
+          <Button type="submit" variant="contained" disabled={changingPassword}>
+            {changingPassword ? 'Changing password...' : 'Change password'}
           </Button>
         </Box>
       </Paper>

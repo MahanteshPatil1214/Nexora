@@ -1,6 +1,8 @@
 package com.nexora.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.nexora.dto.AuthResponse;
+import com.nexora.dto.ChangePasswordRequest;
 import com.nexora.dto.LoginRequest;
 import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
@@ -27,6 +30,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -196,5 +200,50 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.message").value("Authentication is required"));
 
         verifyNoInteractions(authService);
+    }
+
+    @Test
+    void changePassword_returns204AndUsesAuthenticatedUserId() throws Exception {
+        Authentication authentication = authentication(1L, Role.REQUESTER);
+
+        mockMvc.perform(post("/api/auth/change-password")
+                        .principal(authentication)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"test-student-pass","newPassword":"test-new-pass"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        verify(authService).changePassword(eq(1L), any(ChangePasswordRequest.class));
+    }
+
+    @Test
+    void changePassword_validatesFieldsAndRequiresAuthentication() throws Exception {
+        mockMvc.perform(post("/api/auth/change-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"test-student-pass","newPassword":"test-new-pass"}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/change-password")
+                        .principal(authentication(1L, Role.REQUESTER))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"","newPassword":"short"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.currentPassword").exists())
+                .andExpect(jsonPath("$.fieldErrors.newPassword").exists());
+
+        verifyNoInteractions(authService);
+    }
+
+    private static Authentication authentication(Long id, Role role) {
+        User user = new User("Asha", "asha@example.com", "hash", role);
+        user.setId(id);
+        user.setActive(true);
+        AppUserPrincipal principal = new AppUserPrincipal(user);
+        return UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
     }
 }

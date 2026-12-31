@@ -9,11 +9,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.nexora.dto.AuthResponse;
+import com.nexora.dto.ChangePasswordRequest;
 import com.nexora.dto.LoginRequest;
 import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
 import com.nexora.entity.User;
+import com.nexora.exception.BadRequestException;
 import com.nexora.exception.ConflictException;
 import com.nexora.exception.ResourceNotFoundException;
 import com.nexora.exception.RoleMismatchException;
@@ -215,6 +217,57 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.getCurrentUser(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void changePassword_updatesHashWhenCurrentPasswordMatches() {
+        User user = activeUser("student@example.com");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        authService.changePassword(1L, new ChangePasswordRequest("test-student-pass", "test-new-pass"));
+
+        assertThat(passwordEncoder.matches("test-new-pass", user.getPasswordHash())).isTrue();
+        assertThat(passwordEncoder.matches("test-student-pass", user.getPasswordHash())).isFalse();
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void changePassword_rejectsWrongCurrentPassword() {
+        User user = activeUser("student@example.com");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> authService.changePassword(
+                1L, new ChangePasswordRequest("test-wrong-pass", "test-new-pass")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Current password is incorrect");
+
+        assertThat(passwordEncoder.matches("test-student-pass", user.getPasswordHash())).isTrue();
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void changePassword_rejectsReusingCurrentPassword() {
+        User user = activeUser("student@example.com");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> authService.changePassword(
+                1L, new ChangePasswordRequest("test-student-pass", "test-student-pass")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("different");
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void changePassword_throwsWhenUserMissing() {
+        when(userRepository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.changePassword(
+                404L, new ChangePasswordRequest("test-student-pass", "test-new-pass")))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(userRepository, never()).save(any(User.class));
     }
 
     private User activeUser(String email) {

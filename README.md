@@ -14,9 +14,9 @@ progress through a controlled workflow from **OPEN** to **CLOSED**.
 
 | Role | What they can do |
 | --- | --- |
-| **Student** (`REQUESTER`) | Register, get a personal dashboard, submit requests with a JPG/PNG photo, track only their own requests, comment, cancel an open request, confirm a fix (close) or reopen a resolved request |
-| **Technician** (`TECHNICIAN`) | Get a technician dashboard with active work counts, see only requests assigned to them, start work, mark work resolved with notes, comment and view photos |
-| **College Admin** (`ADMIN`) | Get an institute-wide dashboard with charts, see every request, assign/reassign technicians, change priority, reject open requests, manage users and roles, departments, categories, technician workload and recurring-issue reports |
+| **Student** (`REQUESTER`) | Register, get a personal dashboard, submit requests with a JPG/PNG photo (with a warning when a similar active request exists for the same category and location), track only their own requests, comment, cancel an open request, confirm a fix (close) or reopen a resolved request, change their password from Profile |
+| **Technician** (`TECHNICIAN`) | Get a technician dashboard with active work counts, see only requests assigned to them, start work, mark work resolved with notes, comment and view photos, change their password from Profile |
+| **College Admin** (`ADMIN`) | Get an institute-wide dashboard with charts, see every request, assign/reassign technicians, change priority, reject open requests, manage users and roles, create technician logins and reset technician passwords, manage departments and categories, view technician workload and recurring-issue reports, change their own password from Profile |
 
 Each role has its own sign-in portal: `/login` lets you choose **Student**, **Technician**
 or **College Admin**, and `/login/student`, `/login/technician` and `/login/admin` open the
@@ -255,12 +255,12 @@ Base path: `/api`. All endpoints except `/auth/register` and `/auth/login` requi
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/register`, `POST /auth/login` (optional `role` must match the account), `GET /auth/me` |
+| Auth | `POST /auth/register`, `POST /auth/login` (optional `role` must match the account), `GET /auth/me`, `POST /auth/change-password` |
 | Dashboard | `GET /dashboard` (role-scoped counts and recent requests) |
-| Requests | `POST /requests`, `GET /requests?status=&priority=&q=&page=&size=`, `GET /requests/{id}`, `PATCH /requests/{id}/assign`, `PATCH /requests/{id}/priority`, `PATCH /requests/{id}/status`, `GET /requests/{id}/history` |
+| Requests | `POST /requests`, `GET /requests?status=&priority=&q=&page=&size=`, `GET /requests/duplicates?categoryId=&location=`, `GET /requests/{id}`, `PATCH /requests/{id}/assign`, `PATCH /requests/{id}/priority`, `PATCH /requests/{id}/status`, `GET /requests/{id}/history` |
 | Comments | `GET /requests/{id}/comments`, `POST /requests/{id}/comments` |
 | Attachments | `POST /requests/{id}/attachments`, `GET /requests/{id}/attachments`, `GET /attachments/{id}` |
-| Admin - users | `GET /users?role=`, `POST /users` (create technician/admin login), `PATCH /users/{id}/role` |
+| Admin - users | `GET /users?role=`, `POST /users` (create technician/admin login), `PATCH /users/{id}/role`, `POST /users/{id}/reset-password` (technician accounts only) |
 | Admin — reference data | `GET/POST/PUT /departments`, `GET/POST/PUT /categories` |
 | Admin — reports | `GET /reports/summary`, `GET /reports/workload`, `GET /reports/recurring?minCount=` |
 
@@ -269,7 +269,15 @@ requests. Students see counts for their own requests, technicians see counts for
 assigned to them, and college admins see organisation-wide counts.
 
 Lists for requesters and technicians are automatically limited to their own or
-assigned requests. Error responses use a consistent JSON shape:
+assigned requests. Students can call `GET /api/requests/duplicates` while filling the new
+request form to see a minimal warning list (request number, title, status and location)
+when active requests already exist for the chosen category and matching location.
+
+Signed-in users can change their own password with `POST /api/auth/change-password` by
+supplying `currentPassword` and `newPassword`. Admins can set a new password for a
+technician from **Users → Reset password** (`POST /api/users/{id}/reset-password`).
+
+Error responses use a consistent JSON shape:
 
 ```json
 {

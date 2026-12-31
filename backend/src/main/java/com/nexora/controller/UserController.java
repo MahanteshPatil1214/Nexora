@@ -1,6 +1,7 @@
 package com.nexora.controller;
 
 import com.nexora.dto.CreateUserRequest;
+import com.nexora.dto.ResetPasswordRequest;
 import com.nexora.dto.RoleUpdateRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
@@ -46,5 +47,11 @@ public class UserController {
                                    @Valid @RequestBody RoleUpdateRequest request,
                                    Authentication authentication) {
         return userService.changeRole(id, request.role(), CurrentUser.require(authentication).getId());
+    }
+
+    @PostMapping("/{id}/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest request) {
+        userService.resetTechnicianPassword(id, request);
     }
 }

@@ -15,6 +15,13 @@ export async function createRequest(payload) {
   return data
 }
 
+export async function findDuplicateRequests(categoryId, location) {
+  const { data } = await api.get('/requests/duplicates', {
+    params: { categoryId, location },
+  })
+  return data
+}
+
 export async function uploadAttachment(requestId, file) {
   const formData = new FormData()
   formData.append('file', file)

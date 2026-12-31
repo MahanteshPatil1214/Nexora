@@ -2,6 +2,7 @@ package com.nexora.controller;
 
 import com.nexora.dto.AssignRequest;
 import com.nexora.dto.CreateRequestRequest;
+import com.nexora.dto.DuplicateRequestResponse;
 import com.nexora.dto.HistoryEntryResponse;
 import com.nexora.dto.PageResponse;
 import com.nexora.dto.PriorityUpdateRequest;
@@ -52,6 +53,13 @@ public class RequestController {
             @RequestParam(defaultValue = "10") int size,
             Authentication authentication) {
         return requestService.list(status, priority, q, page, size, CurrentUser.require(authentication));
+    }
+
+    @GetMapping("/duplicates")
+    public List<DuplicateRequestResponse> findDuplicates(@RequestParam Long categoryId,
+                                                         @RequestParam String location,
+                                                         Authentication authentication) {
+        return requestService.findSimilarActive(categoryId, location, CurrentUser.require(authentication));
     }
 
     @GetMapping("/{id}")

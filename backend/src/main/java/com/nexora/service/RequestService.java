@@ -2,6 +2,7 @@ package com.nexora.service;
 
 import com.nexora.dto.AssignRequest;
 import com.nexora.dto.CreateRequestRequest;
+import com.nexora.dto.DuplicateRequestResponse;
 import com.nexora.dto.HistoryEntryResponse;
 import com.nexora.dto.PageResponse;
 import com.nexora.dto.PriorityUpdateRequest;
@@ -39,6 +40,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequestService {
 
     private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_DUPLICATE_RESULTS = 5;
+    private static final List<RequestStatus> ACTIVE_DUPLICATE_STATUSES = List.of(
+            RequestStatus.OPEN,
+            RequestStatus.ASSIGNED,
+            RequestStatus.IN_PROGRESS,
+            RequestStatus.REOPENED
+    );
 
     private final RequestRepository requestRepository;
     private final CategoryRepository categoryRepository;
@@ -126,6 +134,29 @@ public class RequestService {
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
         Page<Request> result = requestRepository.findAll(Specification.allOf(specs), pageable);
         return PageResponse.from(result, RequestSummaryResponse::from);
+    }
+
+    /**
+     * Finds active (not resolved/closed/cancelled/rejected) requests with the
+     * same category and a case-insensitive matching location, so the student
+     * form can warn about a likely duplicate before submitting.
+     */
+    @Transactional(readOnly = true)
+    public List<DuplicateRequestResponse> findSimilarActive(Long categoryId, String location,
+                                                            AppUserPrincipal principal) {
+        if (principal.getRole() != Role.REQUESTER) {
+            throw new AccessDeniedException("Only students can check for duplicate requests");
+        }
+        if (categoryId == null || location == null || location.isBlank()) {
+            return List.of();
+        }
+        String normalizedLocation = location.trim().toLowerCase(Locale.ROOT);
+        Pageable limit = PageRequest.of(0, MAX_DUPLICATE_RESULTS);
+        return requestRepository.findSimilarActive(
+                        categoryId, normalizedLocation, ACTIVE_DUPLICATE_STATUSES, limit)
+                .stream()
+                .map(DuplicateRequestResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)

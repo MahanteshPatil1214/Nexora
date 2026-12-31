@@ -15,3 +15,7 @@ export async function meRequest() {
   const { data } = await api.get('/auth/me')
   return data
 }
+
+export async function changePassword(currentPassword, newPassword) {
+  await api.post('/auth/change-password', { currentPassword, newPassword })
+}

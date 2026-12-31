@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.nexora.dto.DuplicateRequestResponse;
 import com.nexora.dto.PageResponse;
 import com.nexora.dto.RequestSummaryResponse;
 import com.nexora.entity.Priority;
@@ -19,6 +20,7 @@ import com.nexora.entity.User;
 import com.nexora.exception.GlobalExceptionHandler;
 import com.nexora.security.AppUserPrincipal;
 import com.nexora.service.RequestService;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -116,6 +118,26 @@ class RequestControllerTest {
                 .andExpect(jsonPath("$.status").value(400));
 
         verifyNoInteractions(requestService);
+    }
+
+    @Test
+    void findDuplicates_passesCategoryAndLocationAndReturnsList() throws Exception {
+        when(requestService.findSimilarActive(eq(3L), eq("Computer Lab 2"), any(AppUserPrincipal.class)))
+                .thenReturn(List.of(new DuplicateRequestResponse(
+                        24L, "NXR-1024", "Projector not working", RequestStatus.OPEN,
+                        "Computer Lab 2", LocalDateTime.now())));
+
+        mockMvc.perform(get("/api/requests/duplicates")
+                        .param("categoryId", "3")
+                        .param("location", "Computer Lab 2")
+                        .principal(authentication(10L, Role.REQUESTER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(24))
+                .andExpect(jsonPath("$[0].requestNo").value("NXR-1024"))
+                .andExpect(jsonPath("$[0].title").value("Projector not working"))
+                .andExpect(jsonPath("$[0].description").doesNotExist());
+
+        verify(requestService).findSimilarActive(eq(3L), eq("Computer Lab 2"), any(AppUserPrincipal.class));
     }
 
     private static Authentication authentication(Long id, Role role) {

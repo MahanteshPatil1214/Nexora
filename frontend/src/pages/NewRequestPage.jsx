@@ -19,8 +19,9 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import { Link, useNavigate } from 'react-router-dom'
 import { listCategories } from '../api/categories.js'
 import { getApiError, getFieldErrors } from '../api/errors.js'
-import { createRequest, uploadAttachment } from '../api/requests.js'
+import { createRequest, findDuplicateRequests, uploadAttachment } from '../api/requests.js'
 import PageHeader from '../components/PageHeader.jsx'
+import { formatLabel } from '../utils/format.js'
 
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -45,6 +46,9 @@ export default function NewRequestPage() {
   const [image, setImage] = useState(null)
   const [imagePreview, setImagePreview] = useState('')
   const [imageError, setImageError] = useState('')
+  const [duplicates, setDuplicates] = useState([])
+  const [duplicatesLoading, setDuplicatesLoading] = useState(false)
+  const [duplicatesError, setDuplicatesError] = useState('')
 
   useEffect(() => {
     return () => {
@@ -68,6 +72,42 @@ export default function NewRequestPage() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    const categoryId = Number(form.categoryId)
+    const location = form.location.trim()
+    if (!categoryId || !location) {
+      setDuplicates([])
+      setDuplicatesLoading(false)
+      setDuplicatesError('')
+      return undefined
+    }
+
+    let cancelled = false
+    setDuplicates([])
+    setDuplicatesError('')
+    setDuplicatesLoading(true)
+    const timer = setTimeout(() => {
+      findDuplicateRequests(categoryId, location)
+        .then((data) => {
+          if (!cancelled) setDuplicates(data)
+        })
+        .catch((err) => {
+          if (!cancelled) {
+            setDuplicates([])
+            setDuplicatesError(getApiError(err, 'Unable to check for similar requests.'))
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setDuplicatesLoading(false)
+        })
+    }, 450)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [form.categoryId, form.location])
 
   function updateField(field) {
     return (event) => {
@@ -268,17 +308,59 @@ export default function NewRequestPage() {
           </FormControl>
         </Box>
 
-        <TextField
-          id="location"
-          label="Location"
-          value={form.location}
-          onChange={updateField('location')}
-          slotProps={{ htmlInput: { maxLength: 150 } }}
-          placeholder="Computer Lab 2"
-          fullWidth
-          error={Boolean(fieldErrors.location)}
-          helperText={fieldErrors.location}
-        />
+        <Box>
+          <TextField
+            id="location"
+            label="Location"
+            value={form.location}
+            onChange={updateField('location')}
+            slotProps={{ htmlInput: { maxLength: 150 } }}
+            placeholder="Computer Lab 2"
+            fullWidth
+            error={Boolean(fieldErrors.location)}
+            helperText={fieldErrors.location}
+          />
+          {duplicatesLoading && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+              Checking for similar active requests...
+            </Typography>
+          )}
+          {duplicatesError && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+              {duplicatesError}
+            </Typography>
+          )}
+          {duplicates.length > 0 && (
+            <Alert severity="warning" sx={{ mt: 1.5, alignItems: 'flex-start' }}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                Similar active request{duplicates.length === 1 ? '' : 's'} already found
+              </Typography>
+              <Typography variant="body2" sx={{ mt: 0.5 }}>
+                {duplicates.length === 1
+                  ? 'Another request for this category and location is still open. Check whether it is the same issue before submitting.'
+                  : 'Other requests for this category and location are still open. Check whether yours is a duplicate before submitting.'}
+              </Typography>
+              <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.25, display: 'grid', gap: 0.5 }}>
+                {duplicates.map((duplicate) => (
+                  <Box component="li" key={duplicate.id}>
+                    <Typography variant="body2">
+                      <Box component="span" sx={{ fontFamily: '"IBM Plex Mono", monospace', fontWeight: 600 }}>
+                        {duplicate.requestNo}
+                      </Box>
+                      {' — '}
+                      {duplicate.title}
+                      {' · '}
+                      {formatLabel(duplicate.status)}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                You can still submit if this is a different problem.
+              </Typography>
+            </Alert>
+          )}
+        </Box>
 
         <Box>
           <Typography variant="body2" sx={{ fontWeight: 500, color: '#46534E', mb: 1 }}>

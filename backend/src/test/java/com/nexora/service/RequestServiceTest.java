@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.nexora.dto.CreateRequestRequest;
+import com.nexora.dto.DuplicateRequestResponse;
 import com.nexora.dto.PageResponse;
 import com.nexora.dto.RequestDetailResponse;
 import com.nexora.dto.RequestSummaryResponse;
@@ -291,6 +292,47 @@ class RequestServiceTest {
         verify(cb, org.mockito.Mockito.never()).like(
                 ArgumentMatchers.any(jakarta.persistence.criteria.Expression.class),
                 ArgumentMatchers.anyString(), ArgumentMatchers.anyChar());
+    }
+
+    @Test
+    void findSimilarActive_normalizesLocationAndReturnsOnlyMinimalFields() {
+        Request existing = sampleRequest();
+        when(requestRepository.findSimilarActive(
+                ArgumentMatchers.eq(3L),
+                ArgumentMatchers.eq("computer lab 2"),
+                ArgumentMatchers.eq(List.of(RequestStatus.OPEN, RequestStatus.ASSIGNED,
+                        RequestStatus.IN_PROGRESS, RequestStatus.REOPENED)),
+                any(Pageable.class)))
+                .thenReturn(List.of(existing));
+
+        List<DuplicateRequestResponse> result = requestService.findSimilarActive(
+                3L, "  Computer Lab 2  ", principal(10L, Role.REQUESTER));
+
+        assertThat(result).hasSize(1);
+        DuplicateRequestResponse duplicate = result.get(0);
+        assertThat(duplicate.id()).isEqualTo(24L);
+        assertThat(duplicate.requestNo()).isEqualTo("NXR-1024");
+        assertThat(duplicate.title()).isEqualTo("Projector not working");
+        assertThat(duplicate.status()).isEqualTo(RequestStatus.OPEN);
+        assertThat(duplicate.location()).isEqualTo("Computer Lab 2");
+        assertThat(duplicate.createdAt()).isNotNull();
+    }
+
+    @Test
+    void findSimilarActive_returnsEmptyForBlankLocationWithoutQuerying() {
+        assertThat(requestService.findSimilarActive(
+                3L, "   ", principal(10L, Role.REQUESTER))).isEmpty();
+
+        verifyNoInteractions(requestRepository);
+    }
+
+    @Test
+    void findSimilarActive_rejectsNonRequesterRoles() {
+        assertThatThrownBy(() -> requestService.findSimilarActive(
+                3L, "Computer Lab 2", principal(1L, Role.TECHNICIAN)))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(requestRepository);
     }
 
     private static Request sampleRequest() {

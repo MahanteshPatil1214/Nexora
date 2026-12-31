@@ -1,10 +1,12 @@
 package com.nexora.controller;
 
 import com.nexora.dto.AuthResponse;
+import com.nexora.dto.ChangePasswordRequest;
 import com.nexora.dto.LoginRequest;
 import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.security.AppUserPrincipal;
+import com.nexora.security.CurrentUser;
 import com.nexora.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -44,5 +46,12 @@ public class AuthController {
             throw new AuthenticationCredentialsNotFoundException("Authentication is required");
         }
         return authService.getCurrentUser(principal.getId());
+    }
+
+    @PostMapping("/change-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@Valid @RequestBody ChangePasswordRequest request,
+                               Authentication authentication) {
+        authService.changePassword(CurrentUser.require(authentication).getId(), request);
     }
 }

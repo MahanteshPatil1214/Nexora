@@ -1,6 +1,8 @@
 package com.nexora.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.nexora.dto.CreateUserRequest;
+import com.nexora.dto.ResetPasswordRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.entity.Role;
 import com.nexora.exception.GlobalExceptionHandler;
@@ -69,6 +72,31 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.fieldErrors.name").exists())
                 .andExpect(jsonPath("$.fieldErrors.email").exists())
                 .andExpect(jsonPath("$.fieldErrors.password").exists());
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void resetPassword_returns204AndDelegatesToService() throws Exception {
+        mockMvc.perform(post("/api/users/5/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"newPassword":"test-new-pass"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        verify(userService).resetTechnicianPassword(eq(5L), any(ResetPasswordRequest.class));
+    }
+
+    @Test
+    void resetPassword_validatesNewPassword() throws Exception {
+        mockMvc.perform(post("/api/users/5/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"newPassword":"short"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.newPassword").exists());
 
         verifyNoInteractions(userService);
     }

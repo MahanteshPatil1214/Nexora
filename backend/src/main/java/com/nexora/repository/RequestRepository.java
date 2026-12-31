@@ -1,6 +1,8 @@
 package com.nexora.repository;
 
 import com.nexora.entity.Request;
+import com.nexora.entity.RequestStatus;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -44,6 +46,16 @@ public interface RequestRepository extends JpaRepository<Request, Long>, JpaSpec
     @Query("select r.assignedTo.id, r.status, count(r) from Request r "
             + "where r.assignedTo is not null group by r.assignedTo.id, r.status")
     List<Object[]> countByTechnicianAndStatus();
+
+    @Query("select r from Request r "
+            + "where r.category.id = :categoryId "
+            + "and lower(trim(r.location)) = :location "
+            + "and r.status in :statuses "
+            + "order by r.createdAt desc, r.id desc")
+    List<Request> findSimilarActive(@Param("categoryId") Long categoryId,
+                                    @Param("location") String location,
+                                    @Param("statuses") Collection<RequestStatus> statuses,
+                                    Pageable pageable);
 
     @Query("select r.category.id, r.category.name, r.category.department.name, r.location, count(r) "
             + "from Request r group by r.category.id, r.category.name, r.category.department.name, r.location "

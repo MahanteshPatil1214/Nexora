@@ -9,6 +9,7 @@ import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined'
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined'
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined'
 import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined'
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined'
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined'
 import MenuIcon from '@mui/icons-material/Menu'
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
@@ -33,6 +34,7 @@ const NAV_BY_ROLE = {
     { to: '/departments', label: 'Departments', icon: BusinessOutlinedIcon },
     { to: '/categories', label: 'Categories', icon: CategoryOutlinedIcon },
     { to: '/reports', label: 'Reports', icon: BarChartOutlinedIcon },
+    { to: '/audit-logs', label: 'Audit Log', icon: HistoryOutlinedIcon },
   ],
 }
 

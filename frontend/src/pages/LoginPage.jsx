@@ -5,7 +5,7 @@ import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined'
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import MailOutlinedIcon from '@mui/icons-material/MailOutlined'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
@@ -40,15 +40,18 @@ export default function LoginPage({ portal = 'student' }) {
   const config = PORTALS[portal] || PORTALS.student
   const PortalIcon = config.icon
   const navigate = useNavigate()
+  const location = useLocation()
   const { login, isAuthenticated } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState(location.state?.message || '')
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
+    setNotice('')
     setSubmitting(true)
     try {
       await login(email, password, config.role)
@@ -122,6 +125,11 @@ export default function LoginPage({ portal = 'student' }) {
       </Box>
 
       <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'grid', gap: 2 }}>
+        {notice && (
+          <Alert severity="success" role="status">
+            {notice}
+          </Alert>
+        )}
         {error && <Alert severity="error">{error}</Alert>}
 
         <TextField

@@ -59,6 +59,9 @@ class RequestServiceTest {
     @Mock
     private RequestHistoryRepository requestHistoryRepository;
 
+    @Mock
+    private AuditService auditService;
+
     private RequestService requestService;
 
     @BeforeEach
@@ -69,7 +72,8 @@ class RequestServiceTest {
                 userRepository,
                 requestHistoryRepository,
                 new RequestNumberGenerator(),
-                new RequestAccess()
+                new RequestAccess(),
+                auditService
         );
     }
 

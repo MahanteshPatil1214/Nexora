@@ -8,8 +8,8 @@ services:
       POSTGRES_DB: ${DB_NAME:-nexora}
       POSTGRES_USER: ${DB_USER:-nexora}
       # Local development works without .env by using trust auth inside the
-      # private Compose network. For shared/production use, set DB_PASSWORD
-      # and POSTGRES_HOST_AUTH_METHOD=scram-sha-256 in .env.
+      # private Compose network. For shared production use, deploy with
+      # deploy/docker-compose.prod.yml (which enforces a password and scram).
       POSTGRES_PASSWORD: ${DB_PASSWORD:-}
       POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-trust}
     volumes:
@@ -42,13 +42,27 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexora.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-60}
+      JWT_REFRESH_EXPIRATION_DAYS: ${JWT_REFRESH_EXPIRATION_DAYS:-14}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       UPLOAD_DIR: /app/uploads
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      MANAGEMENT_ENDPOINTS: ${MANAGEMENT_ENDPOINTS:-health,info,metrics,prometheus}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE: ${RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE:-30}
+      LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-5}
+      LOGIN_LOCKOUT_MINUTES: ${LOGIN_LOCKOUT_MINUTES:-15}
+      LOGIN_IP_MAX_FAILURES: ${LOGIN_IP_MAX_FAILURES:-20}
+      LOGIN_IP_WINDOW_MINUTES: ${LOGIN_IP_WINDOW_MINUTES:-15}
     ports:
       - "8080:8080"
     volumes:
       - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   frontend:
     build:
@@ -58,9 +72,16 @@ services:
     pull_policy: build
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "5173:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 volumes:
   postgres_data:

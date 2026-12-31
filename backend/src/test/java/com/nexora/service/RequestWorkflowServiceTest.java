@@ -58,6 +58,9 @@ class RequestWorkflowServiceTest {
     @Mock
     private RequestHistoryRepository requestHistoryRepository;
 
+    @Mock
+    private AuditService auditService;
+
     private RequestService requestService;
 
     private final User admin = user(1L, "Admin", Role.ADMIN);
@@ -74,7 +77,8 @@ class RequestWorkflowServiceTest {
                 userRepository,
                 requestHistoryRepository,
                 new RequestNumberGenerator(),
-                new RequestAccess()
+                new RequestAccess(),
+                auditService
         );
     }
 

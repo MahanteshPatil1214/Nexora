@@ -37,13 +37,20 @@ class UserServiceTest {
     @Mock
     private DepartmentRepository departmentRepository;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
+    @Mock
+    private AuditService auditService;
+
     private PasswordEncoder passwordEncoder;
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
-        userService = new UserService(userRepository, departmentRepository, passwordEncoder);
+        userService = new UserService(userRepository, departmentRepository, passwordEncoder,
+                refreshTokenService, auditService);
     }
 
     @Test
@@ -76,6 +83,8 @@ class UserServiceTest {
         assertThat(saved.getPasswordHash()).startsWith("$2");
         assertThat(passwordEncoder.matches("test-student-pass", saved.getPasswordHash())).isTrue();
         assertThat(saved.getRole()).isEqualTo(Role.TECHNICIAN);
+        verify(auditService).record(null, null, AuditActions.USER_CREATED, "USER", 7L,
+                "Created TECHNICIAN account for tech@example.com");
     }
 
     @Test
@@ -123,7 +132,11 @@ class UserServiceTest {
 
         assertThat(response.role()).isEqualTo(Role.TECHNICIAN);
         assertThat(target.getRole()).isEqualTo(Role.TECHNICIAN);
+        assertThat(target.getTokenVersion()).isEqualTo(1);
         verify(userRepository).save(target);
+        verify(refreshTokenService).revokeAllForUser(5L);
+        verify(auditService).record(1L, null, AuditActions.USER_ROLE_CHANGED, "USER", 5L,
+                "Changed role of user5@example.com from REQUESTER to TECHNICIAN");
     }
 
     @Test
@@ -191,7 +204,11 @@ class UserServiceTest {
 
         assertThat(passwordEncoder.matches("test-new-pass", technician.getPasswordHash())).isTrue();
         assertThat(passwordEncoder.matches("hash", technician.getPasswordHash())).isFalse();
+        assertThat(technician.getTokenVersion()).isEqualTo(1);
         verify(userRepository).save(technician);
+        verify(refreshTokenService).revokeAllForUser(5L);
+        verify(auditService).record(null, null, AuditActions.PASSWORD_RESET, "USER", 5L,
+                "Reset password for user5@example.com; existing sessions signed out");
     }
 
     @Test

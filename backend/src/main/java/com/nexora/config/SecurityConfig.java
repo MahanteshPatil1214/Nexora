@@ -1,10 +1,13 @@
 package com.nexora.config;
 
 import com.nexora.security.JwtAuthenticationFilter;
+import com.nexora.security.RateLimitFilter;
 import com.nexora.security.RestAccessDeniedHandler;
 import com.nexora.security.RestAuthenticationEntryPoint;
+import com.nexora.service.RateLimitService;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -60,7 +63,7 @@ public class SecurityConfig {
                 .toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
-        config.setExposedHeaders(List.of("Content-Disposition"));
+        config.setExposedHeaders(List.of("Content-Disposition", "Retry-After"));
         config.setAllowCredentials(false);
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -69,7 +72,10 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            ObjectProvider<RateLimitService> rateLimitServiceProvider,
+            @Value("${nexora.security.rate-limit.enabled:true}") boolean rateLimitEnabled) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
@@ -81,7 +87,18 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(
+                                "/api/auth/register",
+                                "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/logout").permitAll()
+                        // Health checks and Prometheus scraping are consumed by
+                        // infrastructure and never expose credentials or user data.
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/actuator/info",
+                                "/actuator/prometheus").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // Requesters and technicians may read categories; only admins may change them.
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/categories/**").authenticated()
@@ -90,11 +107,19 @@ public class SecurityConfig {
                         // Admin-only areas.
                         .requestMatchers("/api/users", "/api/users/**",
                                 "/api/departments", "/api/departments/**",
-                                "/api/reports", "/api/reports/**").hasRole("ADMIN")
+                                "/api/reports", "/api/reports/**",
+                                "/api/audit-logs", "/api/audit-logs/**",
+                                "/actuator/**").hasRole("ADMIN")
                         // Everything else (requests, comments, attachments, /auth/me) needs a valid token;
                         // ownership and workflow rules are enforced in the service layer.
-                        .anyRequest().authenticated())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                        .anyRequest().authenticated());
+
+        RateLimitService rateLimitService = rateLimitServiceProvider.getIfAvailable();
+        if (rateLimitEnabled && rateLimitService != null) {
+            http.addFilterBefore(new RateLimitFilter(rateLimitService, true),
+                    UsernamePasswordAuthenticationFilter.class);
+        }
+        http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 }

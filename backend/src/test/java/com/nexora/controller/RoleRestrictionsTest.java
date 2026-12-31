@@ -14,6 +14,8 @@ import com.nexora.security.JwtAuthenticationFilter;
 import com.nexora.security.JwtService;
 import com.nexora.security.RestAccessDeniedHandler;
 import com.nexora.security.RestAuthenticationEntryPoint;
+import com.nexora.dto.PageResponse;
+import com.nexora.service.AuditQueryService;
 import com.nexora.service.CategoryService;
 import com.nexora.service.DepartmentService;
 import com.nexora.service.ReportService;
@@ -35,7 +37,8 @@ import org.springframework.test.web.servlet.MockMvc;
         DepartmentController.class,
         CategoryController.class,
         ReportController.class,
-        RequestController.class
+        RequestController.class,
+        AuditLogController.class
 })
 @Import({
         SecurityConfig.class,
@@ -62,6 +65,9 @@ class RoleRestrictionsTest {
 
     @MockitoBean
     private RequestService requestService;
+
+    @MockitoBean
+    private AuditQueryService auditQueryService;
 
     @MockitoBean
     private JwtService jwtService;
@@ -105,6 +111,30 @@ class RoleRestrictionsTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Network\",\"departmentId\":1}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "REQUESTER")
+    void requesterCannotViewAuditLogs() throws Exception {
+        mockMvc.perform(get("/api/audit-logs")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "TECHNICIAN")
+    void technicianCannotViewAuditLogs() throws Exception {
+        mockMvc.perform(get("/api/audit-logs")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminCanViewAuditLogs() throws Exception {
+        when(auditQueryService.list(isNull(), isNull(), isNull(),
+                org.mockito.ArgumentMatchers.eq(0), org.mockito.ArgumentMatchers.eq(25)))
+                .thenReturn(new PageResponse<>(List.of(), 0, 25, 0, 0, true, true));
+
+        mockMvc.perform(get("/api/audit-logs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray());
     }
 
     @Test

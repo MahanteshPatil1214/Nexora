@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,7 +20,9 @@ import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.exception.ConflictException;
 import com.nexora.exception.GlobalExceptionHandler;
+import com.nexora.exception.InvalidRefreshTokenException;
 import com.nexora.exception.RoleMismatchException;
+import com.nexora.exception.TooManyRequestsException;
 import com.nexora.security.AppUserPrincipal;
 import com.nexora.service.AuthService;
 import java.time.LocalDateTime;
@@ -154,6 +157,99 @@ class AuthControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.message").value("Invalid email or password"));
+    }
+
+    @Test
+    void login_returns429WithRetryAfterWhenLockedOut() throws Exception {
+        when(authService.login(any(LoginRequest.class)))
+                .thenThrow(new TooManyRequestsException(
+                        "Too many failed sign-in attempts. Please try again in 10 minutes.", 600));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"asha@example.com","password":"test-wrong-pass"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "600"))
+                .andExpect(jsonPath("$.status").value(429))
+                .andExpect(jsonPath("$.message").value(
+                        "Too many failed sign-in attempts. Please try again in 10 minutes."));
+    }
+
+    @Test
+    void refresh_returnsNewTokenPair() throws Exception {
+        UserResponse user = new UserResponse(1L, "Asha", "asha@example.com", Role.REQUESTER,
+                null, null, true, LocalDateTime.now());
+        when(authService.refresh("old-refresh-token"))
+                .thenReturn(AuthResponse.of("new-jwt-token", 3600, "new-refresh-token", 1_209_600, user));
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"refreshToken":"old-refresh-token"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("new-jwt-token"))
+                .andExpect(jsonPath("$.refreshToken").value("new-refresh-token"))
+                .andExpect(jsonPath("$.refreshExpiresInSeconds").value(1_209_600))
+                .andExpect(jsonPath("$.user.email").value("asha@example.com"));
+    }
+
+    @Test
+    void refresh_returns401ForInvalidToken() throws Exception {
+        when(authService.refresh("bad-token"))
+                .thenThrow(new InvalidRefreshTokenException("Refresh token is invalid or expired"));
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"refreshToken":"bad-token"}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Refresh token is invalid or expired"));
+    }
+
+    @Test
+    void refresh_validatesMissingToken() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"refreshToken":""}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.refreshToken").exists());
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void logout_returns204AndRevokesRefreshToken() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"refreshToken":"refresh-token"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        verify(authService).logout("refresh-token");
+    }
+
+    @Test
+    void logout_isIdempotentWithoutBody() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+
+        verify(authService).logout(null);
+    }
+
+    @Test
+    void logoutAll_requiresAuthenticationAndUsesCurrentUser() throws Exception {
+        mockMvc.perform(post("/api/auth/logout-all")).andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/logout-all").principal(authentication(1L, Role.REQUESTER)))
+                .andExpect(status().isNoContent());
+
+        verify(authService).logoutAll(1L);
     }
 
     @Test

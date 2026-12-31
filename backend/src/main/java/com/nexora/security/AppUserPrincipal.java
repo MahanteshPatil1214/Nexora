@@ -20,6 +20,7 @@ public class AppUserPrincipal implements UserDetails {
     private final String passwordHash;
     private final Role role;
     private final boolean active;
+    private final int tokenVersion;
 
     public AppUserPrincipal(User user) {
         this.id = user.getId();
@@ -28,6 +29,7 @@ public class AppUserPrincipal implements UserDetails {
         this.passwordHash = user.getPasswordHash();
         this.role = user.getRole();
         this.active = Boolean.TRUE.equals(user.getActive());
+        this.tokenVersion = user.getTokenVersion();
     }
 
     public Long getId() {
@@ -40,6 +42,10 @@ public class AppUserPrincipal implements UserDetails {
 
     public Role getRole() {
         return role;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
     }
 
     @Override

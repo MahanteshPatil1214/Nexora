@@ -17,10 +17,14 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final DepartmentRepository departmentRepository;
+    private final AuditService auditService;
 
-    public CategoryService(CategoryRepository categoryRepository, DepartmentRepository departmentRepository) {
+    public CategoryService(CategoryRepository categoryRepository,
+                           DepartmentRepository departmentRepository,
+                           AuditService auditService) {
         this.categoryRepository = categoryRepository;
         this.departmentRepository = departmentRepository;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -42,6 +46,8 @@ public class CategoryService {
         Department department = departmentRepository.findById(request.departmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found: " + request.departmentId()));
         Category saved = categoryRepository.save(new Category(name, department));
+        auditService.record(null, null, AuditActions.CATEGORY_CREATED, "CATEGORY", saved.getId(),
+                "Created category " + saved.getName());
         return CategoryResponse.from(saved);
     }
 
@@ -59,6 +65,9 @@ public class CategoryService {
             category.setDepartment(department);
         }
         category.setName(name);
-        return CategoryResponse.from(categoryRepository.save(category));
+        Category saved = categoryRepository.save(category);
+        auditService.record(null, null, AuditActions.CATEGORY_UPDATED, "CATEGORY", saved.getId(),
+                "Updated category " + saved.getName());
+        return CategoryResponse.from(saved);
     }
 }

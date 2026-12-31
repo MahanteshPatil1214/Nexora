@@ -36,8 +36,31 @@ class JwtServiceTest {
         assertThat(claims.getSubject()).isEqualTo("asha@example.com");
         assertThat(((Number) claims.get("uid")).longValue()).isEqualTo(7L);
         assertThat(claims.get("role", String.class)).isEqualTo("REQUESTER");
+        assertThat(((Number) claims.get("tv")).intValue()).isZero();
         assertThat(claims.getExpiration()).isAfter(new Date());
         assertThat(jwtService.getExpirationSeconds()).isEqualTo(3600);
+    }
+
+    @Test
+    void isTokenValid_falseWhenUserTokenVersionHasChanged() {
+        User user = user();
+        String token = jwtService.generateToken(user);
+
+        user.incrementTokenVersion();
+
+        assertThat(jwtService.isTokenValid(token, new AppUserPrincipal(user))).isFalse();
+    }
+
+    @Test
+    void isTokenValid_falseForTokenWithoutTokenVersionClaim() {
+        String legacy = Jwts.builder()
+                .subject("asha@example.com")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(key(SECRET))
+                .compact();
+
+        assertThat(jwtService.isTokenValid(legacy, new AppUserPrincipal(user()))).isFalse();
     }
 
     @Test

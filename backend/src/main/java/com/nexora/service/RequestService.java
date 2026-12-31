@@ -54,19 +54,22 @@ public class RequestService {
     private final RequestHistoryRepository requestHistoryRepository;
     private final RequestNumberGenerator requestNumberGenerator;
     private final RequestAccess requestAccess;
+    private final AuditService auditService;
 
     public RequestService(RequestRepository requestRepository,
                           CategoryRepository categoryRepository,
                           UserRepository userRepository,
                           RequestHistoryRepository requestHistoryRepository,
                           RequestNumberGenerator requestNumberGenerator,
-                          RequestAccess requestAccess) {
+                          RequestAccess requestAccess,
+                          AuditService auditService) {
         this.requestRepository = requestRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
         this.requestHistoryRepository = requestHistoryRepository;
         this.requestNumberGenerator = requestNumberGenerator;
         this.requestAccess = requestAccess;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -92,6 +95,8 @@ public class RequestService {
         saved.setRequestNo(requestNumberGenerator.format(saved.getId()));
 
         requestHistoryRepository.save(new RequestHistory(saved, creator, null, RequestStatus.OPEN, "Request created"));
+        auditService.record(principal.getId(), principal.getUsername(), AuditActions.REQUEST_CREATED,
+                "REQUEST", saved.getId(), "Created request " + saved.getRequestNo());
         return RequestDetailResponse.from(saved);
     }
 
@@ -213,6 +218,8 @@ public class RequestService {
         entity.setUpdatedAt(LocalDateTime.now());
         Request saved = requestRepository.save(entity);
         saveHistory(saved, principal, current, saved.getStatus(), note);
+        auditService.record(principal.getId(), principal.getUsername(), AuditActions.REQUEST_ASSIGNED,
+                "REQUEST", saved.getId(), "Request " + saved.getRequestNo() + ": " + note);
         return RequestDetailResponse.from(saved);
     }
 
@@ -224,9 +231,13 @@ public class RequestService {
         Request entity = requestRepository.findDetailedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Request not found: " + id));
         if (entity.getPriority() != request.priority()) {
+            Priority previousPriority = entity.getPriority();
             entity.setPriority(request.priority());
             entity.setUpdatedAt(LocalDateTime.now());
             requestRepository.save(entity);
+            auditService.record(principal.getId(), principal.getUsername(), AuditActions.REQUEST_PRIORITY_CHANGED,
+                    "REQUEST", entity.getId(), "Request " + entity.getRequestNo() + ": priority "
+                            + previousPriority + " -> " + request.priority());
         }
         return RequestDetailResponse.from(entity);
     }
@@ -277,6 +288,8 @@ public class RequestService {
         }
         Request saved = requestRepository.save(entity);
         saveHistory(saved, principal, from, to, note);
+        auditService.record(principal.getId(), principal.getUsername(), AuditActions.REQUEST_STATUS_CHANGED,
+                "REQUEST", saved.getId(), "Request " + saved.getRequestNo() + ": status " + from + " -> " + to);
         return RequestDetailResponse.from(saved);
     }
 

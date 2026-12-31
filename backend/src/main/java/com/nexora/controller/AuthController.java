@@ -3,6 +3,7 @@ package com.nexora.controller;
 import com.nexora.dto.AuthResponse;
 import com.nexora.dto.ChangePasswordRequest;
 import com.nexora.dto.LoginRequest;
+import com.nexora.dto.RefreshTokenRequest;
 import com.nexora.dto.RegisterRequest;
 import com.nexora.dto.UserResponse;
 import com.nexora.security.AppUserPrincipal;
@@ -38,6 +39,23 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return authService.refresh(request.refreshToken());
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@RequestBody(required = false) RefreshTokenRequest request) {
+        authService.logout(request == null ? null : request.refreshToken());
+    }
+
+    @PostMapping("/logout-all")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logoutAll(Authentication authentication) {
+        authService.logoutAll(CurrentUser.require(authentication).getId());
     }
 
     @GetMapping("/me")

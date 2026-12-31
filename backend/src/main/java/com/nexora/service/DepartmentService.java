@@ -14,9 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepartmentService {
 
     private final DepartmentRepository departmentRepository;
+    private final AuditService auditService;
 
-    public DepartmentService(DepartmentRepository departmentRepository) {
+    public DepartmentService(DepartmentRepository departmentRepository, AuditService auditService) {
         this.departmentRepository = departmentRepository;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -33,6 +35,8 @@ public class DepartmentService {
             throw new ConflictException("Department already exists: " + name);
         }
         Department saved = departmentRepository.save(new Department(name));
+        auditService.record(null, null, AuditActions.DEPARTMENT_CREATED, "DEPARTMENT", saved.getId(),
+                "Created department " + saved.getName());
         return DepartmentResponse.from(saved);
     }
 
@@ -45,6 +49,9 @@ public class DepartmentService {
             throw new ConflictException("Department already exists: " + name);
         }
         department.setName(name);
-        return DepartmentResponse.from(departmentRepository.save(department));
+        Department saved = departmentRepository.save(department);
+        auditService.record(null, null, AuditActions.DEPARTMENT_UPDATED, "DEPARTMENT", saved.getId(),
+                "Updated department " + saved.getName());
+        return DepartmentResponse.from(saved);
     }
 }

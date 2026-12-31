@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import ProtectedRoute, { HomeRedirect } from './components/ProtectedRoute.jsx'
+import AuditLogPage from './pages/AuditLogPage.jsx'
 import CategoriesPage from './pages/CategoriesPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import DepartmentsPage from './pages/DepartmentsPage.jsx'
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="/departments" element={<DepartmentsPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/audit-logs" element={<AuditLogPage />} />
           </Route>
         </Route>
       </Route>

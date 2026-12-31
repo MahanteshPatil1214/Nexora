@@ -13,7 +13,11 @@ RUN mvn -B -q -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-RUN groupadd --system nexora \
+# curl is used by the container healthcheck against /actuator/health.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system nexora \
     && useradd --system --gid nexora --home-dir /app --shell /usr/sbin/nologin nexora \
     && mkdir -p /app/uploads \
     && chown -R nexora:nexora /app

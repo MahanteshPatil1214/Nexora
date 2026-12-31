@@ -1,0 +1,28 @@
+# Optional Prometheus monitoring overlay for local or single-host deployments:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
+#
+# Prometheus is bound to localhost only. It scrapes the backend container over
+# the private Compose network at /actuator/prometheus. For production, see
+# docs/PRODUCTION.md (run Prometheus on a separate host or add it explicitly to
+# the production stack behind authentication).
+services:
+  prometheus:
+    image: prom/prometheus:v3
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+
+volumes:
+  prometheus_data:

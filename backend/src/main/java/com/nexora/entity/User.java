@@ -45,6 +45,14 @@ public class User {
     @Column(nullable = false)
     private Boolean active = true;
 
+    /**
+     * Incremented whenever existing sessions must stop working (password
+     * change, admin password reset). Embedded as the "tv" claim in access
+     * tokens and compared on every request.
+     */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -125,6 +133,18 @@ public class User {
 
     public void setActive(Boolean active) {
         this.active = active;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void setTokenVersion(int tokenVersion) {
+        this.tokenVersion = tokenVersion;
+    }
+
+    public void incrementTokenVersion() {
+        this.tokenVersion++;
     }
 
     public LocalDateTime getCreatedAt() {

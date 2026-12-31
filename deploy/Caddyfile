@@ -1,0 +1,33 @@
+{
+	# Run Caddy without the local admin API; configuration comes from this file.
+	admin off
+	persist_config off
+}
+
+# Set DOMAIN to your public hostname (for example nexora.example.edu). Caddy
+# obtains and renews a Let's Encrypt / ZeroSSL certificate automatically and
+# redirects HTTP to HTTPS. For localhost it uses Caddy's internal CA instead.
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	# API and auth calls go straight to Spring Boot; X-Forwarded-* headers are
+	# set by Caddy and trusted by the backend (server.forward-headers-strategy).
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# Everything else is the React SPA served by nginx.
+	handle {
+		reverse_proxy frontend:80
+	}
+}

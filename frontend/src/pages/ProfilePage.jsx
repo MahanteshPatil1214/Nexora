@@ -12,6 +12,7 @@ import {
 } from '@mui/material'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined'
+import { useNavigate } from 'react-router-dom'
 import { changePassword } from '../api/auth.js'
 import { getApiError, getFieldErrors } from '../api/errors.js'
 import ErrorAlert from '../components/ErrorAlert.jsx'
@@ -70,8 +71,15 @@ const EMPTY_PASSWORD_FORM = {
   confirmPassword: '',
 }
 
+const LOGIN_PATH_BY_ROLE = {
+  REQUESTER: '/login/student',
+  TECHNICIAN: '/login/technician',
+  ADMIN: '/login/admin',
+}
+
 export default function ProfilePage() {
-  const { user, refreshProfile } = useAuth()
+  const { user, refreshProfile, logout } = useAuth()
+  const navigate = useNavigate()
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [flash, setFlash] = useState('')
@@ -139,7 +147,14 @@ export default function ProfilePage() {
       await changePassword(passwordForm.currentPassword, passwordForm.newPassword)
       setPasswordForm(EMPTY_PASSWORD_FORM)
       setPasswordErrors({})
-      setPasswordFlash('Password changed. Use your new password the next time you sign in.')
+      // The backend revokes every access and refresh token on password
+      // change, so clear the local session and send the user to sign in again.
+      const loginPath = LOGIN_PATH_BY_ROLE[user.role] || '/login'
+      logout()
+      navigate(loginPath, {
+        replace: true,
+        state: { message: 'Password changed. Sign in again with your new password.' },
+      })
     } catch (err) {
       setPasswordErrors(getFieldErrors(err))
       setPasswordError(getApiError(err, 'Unable to change your password.'))
@@ -265,7 +280,7 @@ export default function ProfilePage() {
           </Typography>
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-          Use at least 8 characters. You will stay signed in on this device after changing it.
+          Use at least 8 characters. For your security, changing your password signs you out on all devices.
         </Typography>
 
         {passwordError && (

@@ -16,7 +16,7 @@ progress through a controlled workflow from **OPEN** to **CLOSED**.
 | --- | --- |
 | **Student** (`REQUESTER`) | Register, get a personal dashboard, submit requests with a JPG/PNG photo (with a warning when a similar active request exists for the same category and location), track only their own requests, comment, cancel an open request, confirm a fix (close) or reopen a resolved request, change their password from Profile |
 | **Technician** (`TECHNICIAN`) | Get a technician dashboard with active work counts, see only requests assigned to them, start work, mark work resolved with notes, comment and view photos, change their password from Profile |
-| **College Admin** (`ADMIN`) | Get an institute-wide dashboard with charts, see every request, assign/reassign technicians, change priority, reject open requests, manage users and roles, create technician logins and reset technician passwords, manage departments and categories, view technician workload and recurring-issue reports, change their own password from Profile |
+| **College Admin** (`ADMIN`) | Get an institute-wide dashboard with charts, see every request, assign/reassign technicians, change priority, reject open requests, manage users and roles, create technician logins and reset technician passwords, manage departments and categories, view technician workload and recurring-issue reports, review the security/activity audit log, change their own password from Profile |
 
 Each role has its own sign-in portal: `/login` lets you choose **Student**, **Technician**
 or **College Admin**, and `/login/student`, `/login/technician` and `/login/admin` open the
@@ -30,10 +30,15 @@ role is allowed to access. Navigating to another role's screens (for example a s
 opening `/users` or a technician opening `/reports`) redirects back to their dashboard,
 and the API independently enforces the same role and ownership rules.
 
-Security and data rules are enforced on the server: BCrypt password hashing, stateless
-JWT authentication, role and ownership checks on every request (including comments and
-attachments), JPG/PNG content validation with a 5 MB limit, random stored file names
-outside the web root, and CORS restricted to the configured frontend origin.
+Security and data rules are enforced on the server: BCrypt password hashing, short-lived
+JWT access tokens with rotating refresh tokens stored hashed, token revocation on
+password change/reset and role change (`token_version`), role and ownership checks on
+every request (including comments and attachments), JPG/PNG content validation with a
+5 MB limit, random stored file names outside the web root, and CORS restricted to the
+configured frontend origin. Sign-in is protected by per-account and per-IP lockout plus
+a per-IP rate limit on auth endpoints (HTTP 429 with `Retry-After`), and security/admin
+events are recorded in an append-only audit log that College Admins can browse in the
+**Audit Log** screen.
 
 ### Request workflow
 
@@ -85,10 +90,15 @@ Nexora/
 │   ├── Dockerfile
 │   ├── nginx.conf
 │   └── .env.example
+├── deploy/                   Production HTTPS stack (Compose + Caddyfile)
+├── monitoring/               Prometheus scrape config and alert rules
+├── scripts/                  backup.sh / restore.sh
 ├── docs/
+│   ├── PRODUCTION.md         Production deployment, HTTPS, monitoring, backups
 │   ├── diagrams/             ER and architecture diagrams
 │   └── screenshots/          UI screenshots
 ├── docker-compose.yml
+├── docker-compose.monitoring.yml
 ├── .env.example
 └── README.md
 ```
@@ -127,6 +137,18 @@ For a shared or production deployment, copy `.env.example` to `.env` and set
 `DB_PASSWORD`, `POSTGRES_HOST_AUTH_METHOD=scram-sha-256`, a long random `JWT_SECRET` (at
 least 32 bytes, for example from `openssl rand -base64 48`), and `ADMIN_PASSWORD`. `.env`
 overrides the local defaults automatically.
+
+For an internet-facing deployment with automatic HTTPS (Caddy), private database/API
+networking, monitoring and backups, see [docs/PRODUCTION.md](docs/PRODUCTION.md):
+
+```bash
+cp .env.example .env   # set DB_PASSWORD, JWT_SECRET, ADMIN_PASSWORD, DOMAIN, CORS_ALLOWED_ORIGINS
+docker compose -p nexora -f deploy/docker-compose.prod.yml --env-file .env up -d --build
+```
+
+Optional local Prometheus monitoring: `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d`
+(Prometheus UI on <http://127.0.0.1:9090>). Backups: `scripts/backup.sh` and
+`scripts/restore.sh` (details in the production guide).
 
 ### College admin login
 
@@ -239,7 +261,8 @@ and add that frontend origin to `CORS_ALLOWED_ORIGINS` on the backend.
 | `DB_PASSWORD` | *(blank locally)* | Database password; set with `POSTGRES_HOST_AUTH_METHOD=scram-sha-256` for shared/prod |
 | `POSTGRES_HOST_AUTH_METHOD` | `trust` (compose) | PostgreSQL auth method inside Compose; use `scram-sha-256` when a password is set |
 | `JWT_SECRET` | *(blank locally)* | HS256 signing secret, at least 32 bytes; blank generates an ephemeral random key |
-| `JWT_EXPIRATION_MINUTES` | `60` | Token lifetime in minutes |
+| `JWT_EXPIRATION_MINUTES` | `60` (`15` in prod compose) | Access-token lifetime in minutes |
+| `JWT_REFRESH_EXPIRATION_DAYS` | `14` | Refresh-token lifetime in days (rotated on every refresh) |
 | `ADMIN_NAME` | `College Admin` | Display name for the seeded college admin |
 | `ADMIN_EMAIL` | `admin@nexora.local` | Email for the seeded college admin login (compose default) |
 | `ADMIN_PASSWORD` | *(blank locally)* | Password (8-72 chars) for the seeded college admin; blank generates one on first start and logs it |
@@ -247,8 +270,17 @@ and add that frontend origin to `CORS_ALLOWED_ORIGINS` on the backend.
 | `UPLOAD_DIR` | `uploads` | Directory where uploaded images are stored (outside the web root) |
 | `UPLOAD_MAX_BYTES` | `5242880` | Maximum upload size (5 MB) |
 | `SERVER_PORT` | `8080` | HTTP port |
-| `SWAGGER_ENABLED` | `true` | Enable/disable OpenAPI docs and Swagger UI |
+| `SWAGGER_ENABLED` | `true` (`false` in prod compose) | Enable/disable OpenAPI docs and Swagger UI |
 | `DB_POOL_SIZE` | `10` | Max HikariCP connections (production profile) |
+| `RATE_LIMIT_ENABLED` | `true` | Enable per-IP rate limiting on auth endpoints |
+| `RATE_LIMIT_AUTH_REQUESTS_PER_MINUTE` | `30` | Per-IP budget per minute for login/register/refresh |
+| `LOGIN_MAX_FAILURES` | `5` | Failed sign-ins before an account is temporarily locked |
+| `LOGIN_LOCKOUT_MINUTES` | `15` | Account lock duration in minutes |
+| `LOGIN_IP_MAX_FAILURES` | `20` | Failed sign-ins from one IP before that IP is locked |
+| `LOGIN_IP_WINDOW_MINUTES` | `15` | Window/lock duration for per-IP failures in minutes |
+| `MANAGEMENT_ENDPOINTS` | `health,info,metrics,prometheus` | Actuator endpoints exposed over HTTP |
+| `MANAGEMENT_HEALTH_DETAILS` | `never` | Health detail visibility (`never`/`always`) |
+| `DOMAIN` | *(prod compose only)* | Public hostname Caddy serves with automatic HTTPS |
 
 ### Frontend
 
@@ -262,12 +294,16 @@ Never commit real secrets. `.env` files are ignored by git.
 
 ## REST API
 
-Base path: `/api`. All endpoints except `/auth/register` and `/auth/login` require
-`Authorization: Bearer <token>`.
+Base path: `/api`. All endpoints except `/auth/register`, `/auth/login`, `/auth/refresh` and
+`/auth/logout` require `Authorization: Bearer <token>`. Sign-in returns a short-lived
+access token plus an opaque refresh token (`refreshToken`, `refreshExpiresInSeconds`);
+the frontend refreshes transparently on `401`.
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/register`, `POST /auth/login` (optional `role` must match the account), `GET /auth/me`, `POST /auth/change-password` |
+| Auth | `POST /auth/register`, `POST /auth/login` (optional `role` must match the account), `POST /auth/refresh` (rotates the refresh token), `POST /auth/logout` (revokes the refresh token), `POST /auth/logout-all`, `GET /auth/me`, `POST /auth/change-password` (invalidates all sessions) |
+| Admin — audit | `GET /audit-logs?action=&actor=&entityType=&page=&size=` (newest first) |
+| Monitoring | `GET /actuator/health`, `/actuator/info`, `/actuator/prometheus` (public); other `/actuator/**` endpoints require `ADMIN` |
 | Dashboard | `GET /dashboard` (role-scoped counts and recent requests) |
 | Requests | `POST /requests`, `GET /requests?status=&priority=&q=&page=&size=`, `GET /requests/duplicates?categoryId=&location=`, `GET /requests/{id}`, `PATCH /requests/{id}/assign`, `PATCH /requests/{id}/priority`, `PATCH /requests/{id}/status`, `GET /requests/{id}/history` |
 | Comments | `GET /requests/{id}/comments`, `POST /requests/{id}/comments` |
@@ -349,6 +385,7 @@ npm run build
 
 ## Documentation
 
+- [Production deployment guide](docs/PRODUCTION.md) — HTTPS/Caddy, hardening, monitoring, backups
 - [ER diagram](docs/diagrams/er-diagram.md)
 - [Architecture diagram](docs/diagrams/architecture.md)
 - [Screenshots](docs/screenshots/README.md)

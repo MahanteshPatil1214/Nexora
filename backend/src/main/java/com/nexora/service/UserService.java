@@ -23,13 +23,19 @@ public class UserService {
     private final UserRepository userRepository;
     private final DepartmentRepository departmentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
+    private final AuditService auditService;
 
     public UserService(UserRepository userRepository,
                        DepartmentRepository departmentRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       RefreshTokenService refreshTokenService,
+                       AuditService auditService) {
         this.userRepository = userRepository;
         this.departmentRepository = departmentRepository;
         this.passwordEncoder = passwordEncoder;
+        this.refreshTokenService = refreshTokenService;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -71,7 +77,10 @@ public class UserService {
         );
         user.setDepartment(department);
         user.setActive(true);
-        return UserResponse.from(userRepository.save(user));
+        User saved = userRepository.save(user);
+        auditService.record(null, null, AuditActions.USER_CREATED, "USER", saved.getId(),
+                "Created " + role + " account for " + email);
+        return UserResponse.from(saved);
     }
 
     /**
@@ -91,8 +100,16 @@ public class UserService {
         if (user.getRole() == Role.ADMIN && userRepository.countByRole(Role.ADMIN) <= 1) {
             throw new BadRequestException("At least one admin must remain");
         }
+        Role previousRole = user.getRole();
         user.setRole(newRole);
-        return UserResponse.from(userRepository.save(user));
+        // The user's permissions and portal change, so end their existing
+        // sessions and require a fresh sign-in.
+        user.incrementTokenVersion();
+        User saved = userRepository.save(user);
+        refreshTokenService.revokeAllForUser(user.getId());
+        auditService.record(actingUserId, null, AuditActions.USER_ROLE_CHANGED, "USER", user.getId(),
+                "Changed role of " + user.getEmail() + " from " + previousRole + " to " + newRole);
+        return UserResponse.from(saved);
     }
 
     /**
@@ -109,6 +126,10 @@ public class UserService {
             throw new BadRequestException("Passwords can only be reset for technician accounts");
         }
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.incrementTokenVersion();
         userRepository.save(user);
+        refreshTokenService.revokeAllForUser(user.getId());
+        auditService.record(null, null, AuditActions.PASSWORD_RESET, "USER", user.getId(),
+                "Reset password for " + user.getEmail() + "; existing sessions signed out");
     }
 }

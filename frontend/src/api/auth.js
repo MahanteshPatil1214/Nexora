@@ -11,6 +11,15 @@ export async function registerRequest(name, email, password) {
   return data
 }
 
+export async function refreshRequest(refreshToken) {
+  const { data } = await api.post('/auth/refresh', { refreshToken })
+  return data
+}
+
+export async function logoutRequest(refreshToken) {
+  await api.post('/auth/logout', { refreshToken })
+}
+
 export async function meRequest() {
   const { data } = await api.get('/auth/me')
   return data

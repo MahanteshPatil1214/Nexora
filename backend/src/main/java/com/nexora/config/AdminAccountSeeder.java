@@ -89,6 +89,7 @@ public class AdminAccountSeeder implements ApplicationRunner {
         }
         if (existing.getPasswordHash() == null || !passwordEncoder.matches(password, existing.getPasswordHash())) {
             existing.setPasswordHash(passwordEncoder.encode(password));
+            existing.incrementTokenVersion();
             changed = true;
         }
         if (changed) {

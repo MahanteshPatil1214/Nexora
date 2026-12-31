@@ -34,5 +34,8 @@ Thumbs.db
 backend/uploads/
 uploads/
 
+# Local database / upload backups (may contain personal data)
+backups/
+
 # Test output
 surefire-reports/

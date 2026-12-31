@@ -51,6 +51,7 @@ public class JwtService {
                 .subject(user.getEmail())
                 .claim("uid", user.getId())
                 .claim("role", user.getRole().name())
+                .claim("tv", user.getTokenVersion())
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(signingKey)
@@ -66,16 +67,24 @@ public class JwtService {
     }
 
     /**
-     * Checks that the token is signed with our key, has not expired and was
-     * issued for the given user.
+     * Checks that the token is signed with our key, has not expired, was
+     * issued for the given user and still matches the user's token version.
+     * Bumping users.token_version (for example after a password change)
+     * therefore revokes every access token issued before the change.
      */
     public boolean isTokenValid(String token, UserDetails userDetails) {
+        if (!(userDetails instanceof AppUserPrincipal principal)) {
+            return false;
+        }
         try {
             Claims claims = parseClaims(token);
+            Object tokenVersion = claims.get("tv");
             return claims.getSubject() != null
                     && claims.getSubject().equalsIgnoreCase(userDetails.getUsername())
                     && claims.getExpiration() != null
-                    && claims.getExpiration().after(new Date());
+                    && claims.getExpiration().after(new Date())
+                    && tokenVersion instanceof Number version
+                    && version.intValue() == principal.getTokenVersion();
         } catch (JwtException | IllegalArgumentException ex) {
             return false;
         }

@@ -1,7 +1,7 @@
 # Nexora ER Diagram
 
 The schema is created by Flyway (`backend/src/main/resources/db/migration/V1__init.sql`).
-All tables use InnoDB and `utf8mb4_unicode_ci`.
+All tables use PostgreSQL identity primary keys and UTF-8 text.
 
 ```mermaid
 erDiagram
@@ -103,5 +103,5 @@ erDiagram
 - Enums are stored as `VARCHAR(20)` strings so the database is readable and migrations are simple.
 - `requests.version` supports optimistic locking on concurrent status updates.
 - Deleting a request (not exposed via the API) cascades to comments, attachments and history.
-- Uploaded file bytes are not stored in MySQL: `attachments.stored_path` records the random
+- Uploaded file bytes are not stored in PostgreSQL: `attachments.stored_path` records the random
   file name under `UPLOAD_DIR`, which lives outside the web root.

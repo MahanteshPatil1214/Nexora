@@ -4,7 +4,7 @@ Nexora is a full-stack request management platform for organisations. Staff repo
 issues with photos, administrators assign them to technicians, and everyone tracks
 progress through a controlled workflow from **OPEN** to **CLOSED**.
 
-- **Backend:** Java 21, Spring Boot 4.2, Spring Security + JWT, Spring Data JPA, Flyway, MySQL 8
+- **Backend:** Java 21, Spring Boot 4.2, Spring Security + JWT, Spring Data JPA, Flyway, PostgreSQL 17
 - **Frontend:** React 19, Vite 8, Tailwind CSS 4, React Router, Axios, Recharts
 - **Docs / deployment:** OpenAPI (Swagger UI), Docker, Docker Compose
 
@@ -94,7 +94,7 @@ Nexora/
    Edit `.env` and replace every `change-me` value. `JWT_SECRET` must be at least
    32 bytes (for example `openssl rand -base64 48`).
 
-2. Build and start MySQL, the API and the web app:
+2. Build and start PostgreSQL, the API and the web app:
 
    ```bash
    docker compose up --build
@@ -106,15 +106,15 @@ Nexora/
    - API: <http://localhost:8080/api>
    - Swagger UI: <http://localhost:8080/swagger-ui.html>
 
-MySQL data is stored in the `mysql_data` volume and uploaded images in the `uploads`
-volume. Flyway runs the schema migrations automatically on backend startup.
+PostgreSQL data is stored in the `postgres_data` volume and uploaded images in the
+`uploads` volume. Flyway runs the schema migrations automatically on backend startup.
 
 4. Register the first account in the UI, then promote it to admin (there is no public
    admin sign-up by design):
 
    ```bash
-   docker compose exec mysql mysql -u root -p nexora \
-     -e "UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';"
+   docker compose exec postgres psql -U nexora -d nexora \
+     -c "UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';"
    ```
 
    Sign out and back in, then create departments and categories under
@@ -129,15 +129,15 @@ volume. Flyway runs the schema migrations automatically on backend startup.
 - JDK 21+
 - Maven 3.9+
 - Node.js 22 LTS+ and npm
-- MySQL 8+
+- PostgreSQL 16+
 
 ### 1. Database
 
+Connect with `psql` as a PostgreSQL superuser and create the database and user:
+
 ```sql
-CREATE DATABASE nexora CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'nexora'@'localhost' IDENTIFIED BY 'change-me';
-GRANT ALL PRIVILEGES ON nexora.* TO 'nexora'@'localhost';
-FLUSH PRIVILEGES;
+CREATE USER nexora WITH PASSWORD 'change-me';
+CREATE DATABASE nexora OWNER nexora;
 ```
 
 ### 2. Backend
@@ -147,7 +147,7 @@ Set the environment variables (see `backend/.env.example` for the full list):
 **PowerShell**
 
 ```powershell
-$env:DB_URL = "jdbc:mysql://localhost:3306/nexora?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+$env:DB_URL = "jdbc:postgresql://localhost:5432/nexora"
 $env:DB_USER = "nexora"
 $env:DB_PASSWORD = "change-me"
 $env:JWT_SECRET = "change-me"
@@ -156,7 +156,7 @@ $env:JWT_SECRET = "change-me"
 **Bash / zsh**
 
 ```bash
-export DB_URL="jdbc:mysql://localhost:3306/nexora?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+export DB_URL="jdbc:postgresql://localhost:5432/nexora"
 export DB_USER="nexora"
 export DB_PASSWORD="change-me"
 export JWT_SECRET="change-me"
@@ -172,7 +172,7 @@ Or run `NexoraApplication` from your IDE with the same environment variables.
 The API starts on <http://localhost:8080>, Flyway creates/validates the schema, and
 Swagger UI is at <http://localhost:8080/swagger-ui.html>.
 
-Create the first admin directly in MySQL:
+Create the first admin directly in PostgreSQL:
 
 ```sql
 UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
@@ -199,7 +199,7 @@ and add that frontend origin to `CORS_ALLOWED_ORIGINS` on the backend.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DB_URL` | `jdbc:mysql://localhost:3306/nexora?...` | JDBC URL of the MySQL database |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/nexora` | JDBC URL of the PostgreSQL database |
 | `DB_USER` | *(required)* | Database user |
 | `DB_PASSWORD` | *(required)* | Database password |
 | `JWT_SECRET` | *(required)* | HS256 signing secret, at least 32 bytes |

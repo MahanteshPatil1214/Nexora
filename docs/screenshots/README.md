@@ -29,7 +29,7 @@ React app with representative sample data so no real user information is include
 
 ## Re-capturing the screenshots
 
-1. Start MySQL and the backend (`mvn -f backend/pom.xml spring-boot:run`) and the frontend
+1. Start PostgreSQL and the backend (`mvn -f backend/pom.xml spring-boot:run`) and the frontend
    (`cd frontend && npm run dev`).
 2. Sign in with a requester, technician and admin account that have some sample requests,
    comments and history.

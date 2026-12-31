@@ -1,7 +1,7 @@
 # Nexora Architecture
 
 Nexora is a three-tier web application: a React single-page app, a stateless Spring Boot
-REST API secured with JWT, and MySQL for persistence. Uploaded photos are stored on a
+REST API secured with JWT, and PostgreSQL for persistence. Uploaded photos are stored on a
 filesystem volume, not in the database or the web root.
 
 ```mermaid
@@ -31,7 +31,7 @@ flowchart LR
     end
 
     subgraph Data["Data tier"]
-        MYSQL[("MySQL 8<br/>Flyway migrations")]
+        POSTGRES[("PostgreSQL 17<br/>Flyway migrations")]
         FILES[("Upload volume<br/>UPLOAD_DIR (outside web root)")]
     end
 
@@ -40,7 +40,7 @@ flowchart LR
     NGINX --> SEC
     VITE --> SEC
     SEC --> CTRL
-    REPO --> MYSQL
+    REPO --> POSTGRES
     SVC --> FILES
 ```
 
@@ -98,11 +98,11 @@ attachments and request_history with their foreign keys and indexes.
 
 | Service | Image / build | Port | Notes |
 | --- | --- | --- | --- |
-| `mysql` | `mysql:8.4` | internal 3306 | named volume `mysql_data`, healthcheck before API starts |
+| `postgres` | `postgres:17-alpine` | internal 5432 | named volume `postgres_data`, healthcheck before API starts |
 | `backend` | `backend/Dockerfile` (Maven build → JRE 21) | 8080 | runs as non-root user, Flyway migrates, uploads volume at `/app/uploads` |
 | `frontend` | `frontend/Dockerfile` (Node build → Nginx) | 5173 → 80 | Nginx serves the SPA and reverse-proxies `/api` to `backend:8080` |
 
-Secrets (`DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET`) come from a local `.env`
+Secrets (`DB_PASSWORD`, `JWT_SECRET`) come from a local `.env`
 file that is excluded from git; `.env.example` documents every variable.
 
 ## Security summary

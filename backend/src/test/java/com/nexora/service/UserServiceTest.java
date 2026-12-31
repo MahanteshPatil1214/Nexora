@@ -7,18 +7,25 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.nexora.dto.CreateUserRequest;
 import com.nexora.dto.UserResponse;
+import com.nexora.entity.Department;
 import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.exception.BadRequestException;
+import com.nexora.exception.ConflictException;
 import com.nexora.exception.ResourceNotFoundException;
+import com.nexora.repository.DepartmentRepository;
 import com.nexora.repository.UserRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
@@ -26,11 +33,83 @@ class UserServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private DepartmentRepository departmentRepository;
+
+    private PasswordEncoder passwordEncoder;
     private UserService userService;
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepository);
+        passwordEncoder = new BCryptPasswordEncoder();
+        userService = new UserService(userRepository, departmentRepository, passwordEncoder);
+    }
+
+    @Test
+    void createUser_createsTechnicianWithHashedPasswordAndDepartment() {
+        Department it = new Department("IT");
+        it.setId(3L);
+        when(userRepository.existsByEmailIgnoreCase("tech@example.com")).thenReturn(false);
+        when(departmentRepository.findById(3L)).thenReturn(Optional.of(it));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User saved = invocation.getArgument(0);
+            saved.setId(7L);
+            return saved;
+        });
+
+        UserResponse response = userService.createUser(new CreateUserRequest(
+                "  Ravi Tech ", " Tech@Example.com ", "test-student-pass", 3L));
+
+        assertThat(response.id()).isEqualTo(7L);
+        assertThat(response.name()).isEqualTo("Ravi Tech");
+        assertThat(response.email()).isEqualTo("tech@example.com");
+        assertThat(response.role()).isEqualTo(Role.TECHNICIAN);
+        assertThat(response.departmentId()).isEqualTo(3L);
+        assertThat(response.departmentName()).isEqualTo("IT");
+        assertThat(response.active()).isTrue();
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        User saved = captor.getValue();
+        assertThat(saved.getPasswordHash()).isNotEqualTo("test-student-pass");
+        assertThat(saved.getPasswordHash()).startsWith("$2");
+        assertThat(passwordEncoder.matches("test-student-pass", saved.getPasswordHash())).isTrue();
+        assertThat(saved.getRole()).isEqualTo(Role.TECHNICIAN);
+    }
+
+    @Test
+    void createUser_rejectsDuplicateEmail() {
+        when(userRepository.existsByEmailIgnoreCase("tech@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.createUser(
+                new CreateUserRequest("Ravi", "tech@example.com", "test-student-pass", null)))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("tech@example.com");
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void createUser_rejectsUnknownDepartment() {
+        when(userRepository.existsByEmailIgnoreCase("tech@example.com")).thenReturn(false);
+        when(departmentRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.createUser(
+                new CreateUserRequest("Ravi", "tech@example.com", "test-student-pass", 99L)))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("99");
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void createUser_rejectsRequesterRole() {
+        assertThatThrownBy(() -> userService.createUser(
+                new CreateUserRequest("Ravi", "student@example.com", "test-student-pass", Role.REQUESTER, null)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("self-registration");
+
+        verify(userRepository, never()).save(any(User.class));
     }
 
     @Test

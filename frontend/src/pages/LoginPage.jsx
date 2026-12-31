@@ -74,9 +74,15 @@ export default function LoginPage({ portal = 'student' }) {
               Create a student account
             </Link>
           </>
+        ) : portal === 'admin' ? (
+          <span>
+            Use the college admin email and password configured in{' '}
+            <code className="font-mono text-xs text-slate-700">ADMIN_EMAIL</code> and{' '}
+            <code className="font-mono text-xs text-slate-700">ADMIN_PASSWORD</code>.
+          </span>
         ) : (
           <span>
-            Need a {config.label} account? Contact your college admin.
+            Technician accounts are created by your college admin under Users.
           </span>
         )
       }

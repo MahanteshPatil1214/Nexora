@@ -59,7 +59,7 @@ export default function ReportsPage() {
           </div>
         ) : workload.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-slate-500">
-            No technicians have been promoted yet.
+            No technician accounts have been created yet.
           </p>
         ) : (
           <div className="overflow-x-auto">

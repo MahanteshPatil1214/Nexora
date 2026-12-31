@@ -20,9 +20,10 @@ progress through a controlled workflow from **OPEN** to **CLOSED**.
 
 Each role has its own sign-in portal: `/login` lets you choose **Student**, **Technician**
 or **College Admin**, and `/login/student`, `/login/technician` and `/login/admin` open the
-matching form. Only students can self-register; technician and admin accounts are created
-by a college admin changing a user's role. The API rejects a sign-in when the account's
-role does not match the requested portal.
+matching form. Students self-register, the College Admin account is seeded from
+`ADMIN_EMAIL`/`ADMIN_PASSWORD`, and the admin creates technician logins from the Users page
+with an email and password. The API rejects a sign-in when the account's role does not
+match the requested portal.
 
 Every role lands on `/dashboard` after sign-in and sees a dashboard scoped to what that
 role is allowed to access. Navigating to another role's screens (for example a student
@@ -121,18 +122,25 @@ The compose file includes development defaults so it works with a single command
 shared or production deployment, copy `.env.example` to `.env` and replace the `change-me`
 values (`JWT_SECRET` must be at least 32 bytes). `.env` overrides the defaults automatically.
 
-### Create the first admin
+### College admin login
 
-1. Register the first account in the UI, then promote it to admin (there is no public
-   admin sign-up by design):
+The College Admin account is created automatically from environment variables on backend
+startup. The compose file ships local development defaults:
 
-   ```bash
-   docker compose exec postgres psql -U nexora -d nexora \
-     -c "UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';"
-   ```
+- Email: `admin@nexora.local`
+- Password: `change-me`
 
-   Sign out and back in, then create departments and categories under
-   **Departments** and **Categories**.
+Sign in at <http://localhost:5173/login/admin>. For any shared or production deployment,
+override `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and optionally `ADMIN_NAME`) in `.env` before
+starting; the startup seeder creates the account or updates its password/role to match the
+environment.
+
+Once signed in as admin:
+
+1. Create departments and categories under **Departments** and **Categories**.
+2. Open **Users** and use **+ Create technician** to set a technician's name, email and
+   password (and optional department). The technician signs in with those credentials at
+   <http://localhost:5173/login/technician>.
 
 ---
 
@@ -165,6 +173,8 @@ $env:DB_URL = "jdbc:postgresql://localhost:5432/nexora"
 $env:DB_USER = "nexora"
 $env:DB_PASSWORD = "change-me"
 $env:JWT_SECRET = "change-me"
+$env:ADMIN_EMAIL = "admin@nexora.local"
+$env:ADMIN_PASSWORD = "change-me"
 ```
 
 **Bash / zsh**
@@ -174,6 +184,8 @@ export DB_URL="jdbc:postgresql://localhost:5432/nexora"
 export DB_USER="nexora"
 export DB_PASSWORD="change-me"
 export JWT_SECRET="change-me"
+export ADMIN_EMAIL="admin@nexora.local"
+export ADMIN_PASSWORD="change-me"
 ```
 
 Run the API:
@@ -186,11 +198,9 @@ Or run `NexoraApplication` from your IDE with the same environment variables.
 The API starts on <http://localhost:8080>, Flyway creates/validates the schema, and
 Swagger UI is at <http://localhost:8080/swagger-ui.html>.
 
-Create the first admin directly in PostgreSQL:
-
-```sql
-UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
-```
+The college admin account is seeded from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when the API
+starts. Sign in with those credentials at <http://localhost:5173/login/admin>, then create
+technician logins from **Users → Create technician**.
 
 ### 3. Frontend
 
@@ -218,6 +228,9 @@ and add that frontend origin to `CORS_ALLOWED_ORIGINS` on the backend.
 | `DB_PASSWORD` | *(required)* | Database password |
 | `JWT_SECRET` | *(required)* | HS256 signing secret, at least 32 bytes |
 | `JWT_EXPIRATION_MINUTES` | `60` | Token lifetime in minutes |
+| `ADMIN_NAME` | `College Admin` | Display name for the seeded college admin |
+| `ADMIN_EMAIL` | *(compose default: `admin@nexora.local`)* | Email for the seeded college admin login |
+| `ADMIN_PASSWORD` | *(compose default: `change-me`)* | Password (8–72 chars) for the seeded college admin login |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated browser origins allowed to call the API |
 | `UPLOAD_DIR` | `uploads` | Directory where uploaded images are stored (outside the web root) |
 | `UPLOAD_MAX_BYTES` | `5242880` | Maximum upload size (5 MB) |
@@ -247,7 +260,7 @@ Base path: `/api`. All endpoints except `/auth/register` and `/auth/login` requi
 | Requests | `POST /requests`, `GET /requests?status=&priority=&q=&page=&size=`, `GET /requests/{id}`, `PATCH /requests/{id}/assign`, `PATCH /requests/{id}/priority`, `PATCH /requests/{id}/status`, `GET /requests/{id}/history` |
 | Comments | `GET /requests/{id}/comments`, `POST /requests/{id}/comments` |
 | Attachments | `POST /requests/{id}/attachments`, `GET /requests/{id}/attachments`, `GET /attachments/{id}` |
-| Admin — users | `GET /users?role=`, `PATCH /users/{id}/role` |
+| Admin - users | `GET /users?role=`, `POST /users` (create technician/admin login), `PATCH /users/{id}/role` |
 | Admin — reference data | `GET/POST/PUT /departments`, `GET/POST/PUT /categories` |
 | Admin — reports | `GET /reports/summary`, `GET /reports/workload`, `GET /reports/recurring?minCount=` |
 
@@ -326,8 +339,8 @@ npm run build
 ## Manual test script (projector example)
 
 1. Register as a requester, submit "Projector not working in Lab 2" with a photo.
-2. Sign in as admin, promote another account to technician, create a department and
-   category if needed, then assign the request to the technician.
+2. Sign in as admin, create a technician login under **Users** (and a department/category
+   if needed), then assign the request to the technician.
 3. As the technician, start work, add a comment, and mark the request resolved with notes.
 4. As the requester, open the request, review the timeline/photo, and confirm the fix to close it.
 5. As admin, check the dashboard cards, category chart, technician workload and recurring

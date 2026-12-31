@@ -1,12 +1,18 @@
 package com.nexora.service;
 
+import com.nexora.dto.CreateUserRequest;
 import com.nexora.dto.UserResponse;
+import com.nexora.entity.Department;
 import com.nexora.entity.Role;
 import com.nexora.entity.User;
 import com.nexora.exception.BadRequestException;
+import com.nexora.exception.ConflictException;
 import com.nexora.exception.ResourceNotFoundException;
+import com.nexora.repository.DepartmentRepository;
 import com.nexora.repository.UserRepository;
 import java.util.List;
+import java.util.Locale;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,9 +20,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final DepartmentRepository departmentRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository,
+                       DepartmentRepository departmentRepository,
+                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.departmentRepository = departmentRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
@@ -27,6 +39,38 @@ public class UserService {
         return users.stream()
                 .map(UserResponse::from)
                 .toList();
+    }
+
+    /**
+     * Creates a login account with the given password. Only admins reach this
+     * method (enforced by the security rules). Students create their own
+     * accounts through registration, so this is for technicians and admins.
+     */
+    @Transactional
+    public UserResponse createUser(CreateUserRequest request) {
+        Role role = request.role() == null ? Role.TECHNICIAN : request.role();
+        if (role == Role.REQUESTER) {
+            throw new BadRequestException("Student accounts are created through self-registration");
+        }
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ConflictException("An account with email '" + email + "' already exists");
+        }
+        Department department = null;
+        if (request.departmentId() != null) {
+            department = departmentRepository.findById(request.departmentId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Department not found: " + request.departmentId()));
+        }
+        User user = new User(
+                request.name().trim(),
+                email,
+                passwordEncoder.encode(request.password()),
+                role
+        );
+        user.setDepartment(department);
+        user.setActive(true);
+        return UserResponse.from(userRepository.save(user));
     }
 
     /**

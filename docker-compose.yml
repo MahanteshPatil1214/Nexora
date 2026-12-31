@@ -29,6 +29,9 @@ services:
       DB_USER: ${DB_USER:-nexora}
       DB_PASSWORD: ${DB_PASSWORD:-change-me}
       JWT_SECRET: ${JWT_SECRET:-change-me}
+      ADMIN_NAME: ${ADMIN_NAME:-College Admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexora.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-60}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       UPLOAD_DIR: /app/uploads

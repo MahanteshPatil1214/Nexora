@@ -39,3 +39,4 @@ backups/
 
 # Test output
 surefire-reports/
+.neon

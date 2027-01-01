@@ -2,12 +2,29 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 
+# Use a public Maven Central mirror so shared CI runners don't hit 429s.
+COPY docker/maven-settings.xml /tmp/maven-settings.xml
+
 # Cache dependencies before copying the source so rebuilds are fast.
 COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
+RUN set -eux; \
+    for attempt in 1 2 3 4; do \
+        if mvn -B -q -s /tmp/maven-settings.xml dependency:go-offline; then \
+            break; \
+        fi; \
+        if [ "$attempt" -eq 4 ]; then exit 1; fi; \
+        sleep $((attempt * 10)); \
+    done
 
 COPY src ./src
-RUN mvn -B -q -DskipTests package
+RUN set -eux; \
+    for attempt in 1 2 3 4; do \
+        if mvn -B -q -s /tmp/maven-settings.xml -DskipTests package; then \
+            break; \
+        fi; \
+        if [ "$attempt" -eq 4 ]; then exit 1; fi; \
+        sleep $((attempt * 10)); \
+    done
 
 # ---- Runtime stage ----
 FROM eclipse-temurin:21-jre

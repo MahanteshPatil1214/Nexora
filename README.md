@@ -133,6 +133,38 @@ mode PostgreSQL uses trust auth inside the private Compose network, the backend 
 ephemeral JWT signing key on each start, and if `ADMIN_PASSWORD` is unset it creates the
 admin account with a generated password printed once in the backend logs.
 
+On a fresh local database, Compose also seeds **demo data** so the dashboards, charts,
+request lists and reports are immediately useful: 7 departments, 8 categories, 3 student
+accounts, 3 technician accounts and 19 requests spread across every workflow status with
+comments and complete status history. The demo accounts all use one password. Set
+`DEMO_PASSWORD` in `.env` (8-72 characters) to choose it, or leave it blank and the
+backend generates one on first seed and prints it in the logs:
+
+```bash
+docker compose logs backend | grep "Demo student"
+```
+
+On PowerShell, use `docker compose logs backend | Select-String "Demo student"`.
+
+Demo accounts:
+
+| Role | Email | Sign-in portal |
+| --- | --- | --- |
+| Student | `priya.sharma@nexora.local` | `/login/student` |
+| Student | `arjun.mehta@nexora.local` | `/login/student` |
+| Student | `sneha.patil@nexora.local` | `/login/student` |
+| Technician | `rohan.kulkarni@nexora.local` | `/login/technician` |
+| Technician | `meera.iyer@nexora.local` | `/login/technician` |
+| Technician | `imran.shaikh@nexora.local` | `/login/technician` |
+
+Demo data is only inserted when the database has no requests, students or technicians;
+existing departments and categories with the same names are reused, and existing data is
+never overwritten. Set `DEMO_DATA_ENABLED=false` in `.env` to start with a blank app
+instead. To reseed from scratch (including a changed `DEMO_PASSWORD`), stop the stack and
+run `docker compose down -v` to remove the local database and upload volumes. Production
+Compose keeps demo seeding disabled by default; never enable it on a shared or production
+database.
+
 For a shared or production deployment, copy `.env.example` to `.env` and set
 `DB_PASSWORD`, `POSTGRES_HOST_AUTH_METHOD=scram-sha-256`, a long random `JWT_SECRET` (at
 least 32 bytes, for example from `openssl rand -base64 48`), and `ADMIN_PASSWORD`. `.env`
@@ -169,7 +201,8 @@ its password/role to match the environment.
 
 Once signed in as admin:
 
-1. Create departments and categories under **Departments** and **Categories**.
+1. If you started without demo data, create departments and categories under
+   **Departments** and **Categories**.
 2. Open **Users** and use **+ Create technician** to set a technician's name, email and
    password (and optional department). The technician signs in with those credentials at
    <http://localhost:5173/login/technician>.
@@ -235,6 +268,11 @@ starts; if `ADMIN_PASSWORD` is blank, a generated password is printed in the bac
 on first start. Sign in with those credentials at <http://localhost:5173/login/admin>, then create
 technician logins from **Users → Create technician**.
 
+When running the backend directly, demo data is off by default. To load the same sample
+dataset on an empty local database, set `DEMO_DATA_ENABLED=true` (and optionally
+`DEMO_PASSWORD` so you do not have to read the generated password from the backend log).
+Leave both unset for shared or production databases.
+
 ### 3. Frontend
 
 ```bash
@@ -266,6 +304,8 @@ and add that frontend origin to `CORS_ALLOWED_ORIGINS` on the backend.
 | `ADMIN_NAME` | `College Admin` | Display name for the seeded college admin |
 | `ADMIN_EMAIL` | `admin@nexora.local` | Email for the seeded college admin login (compose default) |
 | `ADMIN_PASSWORD` | *(blank locally)* | Password (8-72 chars) for the seeded college admin; blank generates one on first start and logs it |
+| `DEMO_DATA_ENABLED` | `true` (local compose), `false` (backend/prod) | Seed realistic local demo data when the database is empty; keep off in production |
+| `DEMO_PASSWORD` | *(blank locally)* | Password (8-72 chars) shared by seeded demo student/technician accounts; blank generates one on first seed and logs it |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated browser origins allowed to call the API |
 | `UPLOAD_DIR` | `uploads` | Directory where uploaded images are stored (outside the web root) |
 | `UPLOAD_MAX_BYTES` | `5242880` | Maximum upload size (5 MB) |

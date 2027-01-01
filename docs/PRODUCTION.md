@@ -159,6 +159,10 @@ profile, which is also what rate limiting and audit logs use for client IPs.
   email substrings. Results are newest first, up to 100 per page.
 - **Swagger:** `SWAGGER_ENABLED=false` in production hides `/swagger-ui.html`
   and `/v3/api-docs`.
+- **Demo data:** `deploy/docker-compose.prod.yml` defaults
+  `DEMO_DATA_ENABLED=false`, so production never gets sample departments,
+  students, technicians or requests. Keep it disabled on shared deployments;
+  local `docker compose up` enables demo data only on an empty database.
 
 ---
 

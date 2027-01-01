@@ -41,10 +41,6 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:-College Admin}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexora.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      # Seed departments, categories, demo users and sample requests when the
-      # database is empty. Set DEMO_DATA_ENABLED=false to start with a blank app.
-      DEMO_DATA_ENABLED: ${DEMO_DATA_ENABLED:-true}
-      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-60}
       JWT_REFRESH_EXPIRATION_DAYS: ${JWT_REFRESH_EXPIRATION_DAYS:-14}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}

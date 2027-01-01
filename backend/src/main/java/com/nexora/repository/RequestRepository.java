@@ -11,7 +11,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -62,13 +61,4 @@ public interface RequestRepository extends JpaRepository<Request, Long>, JpaSpec
             + "from Request r group by r.category.id, r.category.name, r.category.department.name, r.location "
             + "having count(r) >= :minCount order by count(r) desc, r.category.name asc, r.location asc")
     List<Object[]> findRecurringIssues(@Param("minCount") long minCount);
-
-    /**
-     * Assigns the readable request number without touching updated_at or
-     * triggering the entity's @PreUpdate callback. Used by the demo data
-     * seeder so seeded requests keep their historical updated timestamps.
-     */
-    @Modifying
-    @Query(value = "update requests set request_no = :requestNo where id = :id", nativeQuery = true)
-    int updateRequestNo(@Param("id") Long id, @Param("requestNo") String requestNo);
 }

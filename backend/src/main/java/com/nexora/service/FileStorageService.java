@@ -110,8 +110,14 @@ public class FileStorageService {
     }
 
     private Path resolveSafely(String storedName) {
+        // Stored names are generated UUIDs, so any separator is invalid on
+        // every platform (including a backslash running on Linux).
+        if (storedName == null || storedName.isBlank()
+                || storedName.indexOf('/') >= 0 || storedName.indexOf('\\') >= 0) {
+            throw new IllegalArgumentException("Invalid file path");
+        }
         Path resolved = root.resolve(storedName).normalize();
-        if (!resolved.startsWith(root)) {
+        if (!resolved.startsWith(root) || resolved.equals(root)) {
             throw new IllegalArgumentException("Invalid file path");
         }
         return resolved;

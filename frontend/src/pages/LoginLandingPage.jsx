@@ -5,6 +5,7 @@ import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined'
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined'
 import { Link, Navigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell.jsx'
+import DemoLoginPanel from '../components/DemoLoginPanel.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const PORTALS = [
@@ -118,6 +119,7 @@ export default function LoginLandingPage() {
           )
         })}
       </Box>
+      <DemoLoginPanel />
     </AuthShell>
   )
 }

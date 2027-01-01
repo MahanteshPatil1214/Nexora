@@ -36,7 +36,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         return !("/api/auth/login".equals(path)
                 || "/api/auth/register".equals(path)
-                || "/api/auth/refresh".equals(path));
+                || "/api/auth/refresh".equals(path)
+                || "/api/demo/login".equals(path));
     }
 
     @Override

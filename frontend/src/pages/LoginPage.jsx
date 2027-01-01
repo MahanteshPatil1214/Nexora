@@ -7,6 +7,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import MailOutlinedIcon from '@mui/icons-material/MailOutlined'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthShell from '../components/AuthShell.jsx'
+import DemoLoginPanel from '../components/DemoLoginPanel.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const PORTALS = {
@@ -194,6 +195,7 @@ export default function LoginPage({ portal = 'student' }) {
           </MuiLink>
         </Typography>
       </Box>
+      <DemoLoginPanel onlyRole={config.role} />
     </AuthShell>
   )
 }

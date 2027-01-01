@@ -15,6 +15,11 @@ vi.mock('../context/AuthContext.jsx', () => ({
   useAuth: () => auth,
 }))
 
+vi.mock('../api/demo.js', () => ({
+  getDemoInfo: vi.fn().mockResolvedValue({ enabled: false, accounts: [] }),
+  demoLoginRequest: vi.fn(),
+}))
+
 function renderLogin({ state } = {}) {
   return render(
     <ThemeProvider theme={theme}>

@@ -176,6 +176,35 @@ Optional local Prometheus monitoring: `docker compose -f docker-compose.yml -f d
 (Prometheus UI on <http://127.0.0.1:9090>). Backups: `scripts/backup.sh` and
 `scripts/restore.sh` (details in the production guide).
 
+### Demo mode (optional, local evaluation)
+
+Demo mode is opt-in with `DEMO_DATA_ENABLED=true` and is disabled by default
+everywhere except plain local `docker compose up` on an empty database. When
+enabled on an empty database, the backend seeds 7 departments, 8 categories,
+three students, three technicians, a dedicated demo admin and 19 requests across
+every workflow status with comments and history.
+
+Demo accounts:
+
+| Role | Email |
+| --- | --- |
+| Student (`REQUESTER`) | `priya.sharma@nexora.local` |
+| Technician (`TECHNICIAN`) | `rohan.kulkarni@nexora.local` |
+| College Admin (`ADMIN`) | `demo.admin@nexora.local` |
+
+While demo mode is enabled, `/login` and the matching role sign-in pages show
+one-click buttons (**Try as Student**, **Try as Technician**, **Try as College
+Admin**). The buttons call `GET /api/demo/accounts` and `POST /api/demo/login`;
+when demo mode is off, no accounts are returned, login returns 404 and the
+buttons are hidden. The shared demo password is generated on first seed and
+printed in the backend logs, or set `DEMO_PASSWORD` (8-72 characters) in `.env`
+before first start.
+
+To start local Compose with a blank database instead, set
+`DEMO_DATA_ENABLED=false` in `.env`. The production Compose stack and
+`render.yaml` default to `false`; never enable demo mode on a shared or
+production database.
+
 ### College admin login
 
 The College Admin account is created automatically on backend startup. Locally,

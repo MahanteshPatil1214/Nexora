@@ -41,6 +41,16 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void demoLoginSharesAuthRateLimitBudget() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter(new RateLimitService(1), true);
+
+        assertThat(perform(filter, post("/api/demo/login", "203.0.113.20")).status).isEqualTo(200);
+        Result blocked = perform(filter, post("/api/demo/login", "203.0.113.20"));
+        assertThat(blocked.status).isEqualTo(429);
+        assertThat(blocked.chainCalled).isFalse();
+    }
+
+    @Test
     void disabledFilterAlwaysPassesThrough() throws Exception {
         RateLimitFilter filter = new RateLimitFilter(new RateLimitService(1), false);
 

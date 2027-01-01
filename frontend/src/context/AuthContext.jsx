@@ -6,6 +6,7 @@ import {
   registerRequest,
   refreshRequest,
 } from '../api/auth.js'
+import { demoLoginRequest } from '../api/demo.js'
 import {
   REFRESH_TOKEN_KEY,
   TOKEN_KEY,
@@ -103,6 +104,14 @@ export function AuthProvider({ children }) {
     [applySession],
   )
 
+  const demoLogin = useCallback(
+    async (role) => {
+      const data = await demoLoginRequest(role)
+      return applySession(data)
+    },
+    [applySession],
+  )
+
   const logout = useCallback(() => {
     const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY)
     clearSession()
@@ -137,12 +146,13 @@ export function AuthProvider({ children }) {
       initializing,
       isAuthenticated: Boolean(token && user),
       login,
+      demoLogin,
       register,
       logout,
       refreshProfile,
       refreshSession,
     }),
-    [user, token, initializing, login, register, logout, refreshProfile, refreshSession],
+    [user, token, initializing, login, demoLogin, register, logout, refreshProfile, refreshSession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

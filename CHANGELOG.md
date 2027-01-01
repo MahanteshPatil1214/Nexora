@@ -23,6 +23,13 @@ request platform for colleges and facility teams.
   departments, categories, technician workload, recurring-issue reports and an append-only
   audit log.
 - Public landing page at `/` with role-based sign-in and registration entry points.
+- Optional demo mode (`DEMO_DATA_ENABLED=true`): seeds sample departments, categories, three
+  students, three technicians, a dedicated demo admin and 19 requests across every workflow
+  status with comments and history on an empty database. Disabled by default, enabled on
+  empty local `docker compose up` databases and always off by default in production.
+- One-click demo login on `/login` and the role sign-in pages (`Try as Student`,
+  `Try as Technician`, `Try as College Admin`) via `/api/demo/accounts` and
+  `/api/demo/login`, which return no accounts and issue no sessions unless demo mode is on.
 - Responsive radial speed-dial navigation across mobile, tablet and desktop breakpoints.
 - REST API documented with OpenAPI / Swagger UI.
 - Production deployment stack with Docker Compose, Caddy automatic HTTPS, PostgreSQL 17,

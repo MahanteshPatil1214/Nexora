@@ -91,7 +91,10 @@ public class SecurityConfig {
                                 "/api/auth/register",
                                 "/api/auth/login",
                                 "/api/auth/refresh",
-                                "/api/auth/logout").permitAll()
+                                "/api/auth/logout",
+                                // Inert unless DEMO_DATA_ENABLED=true; see DemoAccountService.
+                                "/api/demo/accounts",
+                                "/api/demo/login").permitAll()
                         // Health checks and Prometheus scraping are consumed by
                         // infrastructure and never expose credentials or user data.
                         .requestMatchers(

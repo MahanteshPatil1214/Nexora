@@ -7,6 +7,7 @@ import {
   logoutRequest,
   meRequest,
 } from '../api/auth.js'
+import { demoLoginRequest } from '../api/demo.js'
 import { REFRESH_TOKEN_KEY, TOKEN_KEY, USER_KEY } from '../api/client.js'
 
 vi.mock('../api/auth.js', () => ({
@@ -17,8 +18,12 @@ vi.mock('../api/auth.js', () => ({
   refreshRequest: vi.fn(),
 }))
 
+vi.mock('../api/demo.js', () => ({
+  demoLoginRequest: vi.fn(),
+}))
+
 function Consumer() {
-  const { user, token, isAuthenticated, initializing, login, logout } = useAuth()
+  const { user, token, isAuthenticated, initializing, login, demoLogin, logout } = useAuth()
   return (
     <div>
       <span data-testid="initializing">{String(initializing)}</span>
@@ -27,6 +32,9 @@ function Consumer() {
       <span data-testid="token">{token ?? 'none'}</span>
       <button type="button" onClick={() => login('a@example.com', 'test-password', 'REQUESTER')}>
         Log in
+      </button>
+      <button type="button" onClick={() => demoLogin('ADMIN')}>
+        Demo log in
       </button>
       <button type="button" onClick={() => logout()}>
         Log out
@@ -110,6 +118,29 @@ describe('AuthProvider', () => {
     expect(screen.getByTestId('authenticated')).toHaveTextContent('false')
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull()
+  })
+
+  it('stores the session from a one-click demo login', async () => {
+    const user = userEvent.setup()
+    vi.mocked(demoLoginRequest).mockResolvedValue({
+      token: 'demo-access',
+      refreshToken: 'demo-refresh',
+      user: { email: 'demo.admin@nexora.local', role: 'ADMIN' },
+    })
+
+    render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Demo log in' }))
+
+    await waitFor(() => expect(screen.getByTestId('authenticated')).toHaveTextContent('true'))
+    expect(demoLoginRequest).toHaveBeenCalledWith('ADMIN')
+    expect(screen.getByTestId('user')).toHaveTextContent('demo.admin@nexora.local')
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('demo-access')
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('demo-refresh')
   })
 
   it('updates React state when the axios interceptor rotates tokens', () => {

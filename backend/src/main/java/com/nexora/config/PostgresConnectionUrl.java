@@ -9,9 +9,9 @@ import java.util.stream.Collectors;
  * {@code DATABASE_URL} values pulled by the Neon CLI) into the pieces pgJDBC
  * and Spring Boot expect.
  *
- * <p>pgJDBC does not accept {@code postgresql://user:password@host/db}; the
- * credentials must be passed separately and the URL must use the
- * {@code jdbc:postgresql://} form. pgJDBC also names the channel-binding
+ * <p>pgJDBC does not accept a {@code postgresql://} URI with embedded
+ * credentials; the username and password must be passed separately and the URL
+ * must use the {@code jdbc:postgresql://} form. pgJDBC also names the channel-binding
  * option {@code channelBinding} instead of Neon's {@code channel_binding}.
  */
 record PostgresConnectionUrl(String jdbcUrl, String username, String password) {

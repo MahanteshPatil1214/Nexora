@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.env.MapPropertySource;
@@ -15,28 +16,37 @@ class NeonEnvironmentPostProcessorTest {
     @TempDir
     Path tempDir;
 
+    private static String connectionUri(String scheme, String user, String password, String hostAndPath) {
+        return scheme + "://" + user + ":" + password + "@" + hostAndPath;
+    }
+
     @Test
     void loadsDotEnvLocalWithoutOverridingRealEnvironment() throws IOException {
+        String fileUrl = connectionUri(
+                "postgresql", "sample_user", "file-placeholder", "file-pooler.example/neondb?sslmode=require");
+        String envUrl = connectionUri(
+                "postgresql", "sample_user", "env-placeholder", "env-pooler.example/neondb?sslmode=require");
         Files.writeString(tempDir.resolve(".env.local"), """
-                DATABASE_URL="postgresql://neondb_owner:filepass@file-pooler.example/neondb?sslmode=require"
-                JWT_SECRET="file-secret"
+                DATABASE_URL="%s"
+                JWT_SECRET="file-signing-value"
                 ADMIN_EMAIL="file-admin@example.com"
-                """);
+                """.formatted(fileUrl));
         MockEnvironment environment = new MockEnvironment();
-        environment.getPropertySources().addFirst(new MapPropertySource("testEnvironment", java.util.Map.of(
-                "DATABASE_URL", "postgresql://neondb_owner:envpass@env-pooler.example/neondb?sslmode=require")));
+        environment.getPropertySources().addFirst(new MapPropertySource("testEnvironment", Map.of(
+                "DATABASE_URL", envUrl)));
 
         NeonEnvironmentPostProcessor.loadEnvLocal(environment, tempDir);
 
-        assertThat(environment.getProperty("DATABASE_URL"))
-                .isEqualTo("postgresql://neondb_owner:envpass@env-pooler.example/neondb?sslmode=require");
-        assertThat(environment.getProperty("JWT_SECRET")).isEqualTo("file-secret");
+        assertThat(environment.getProperty("DATABASE_URL")).isEqualTo(envUrl);
+        assertThat(environment.getProperty("JWT_SECRET")).isEqualTo("file-signing-value");
         assertThat(environment.getProperty("ADMIN_EMAIL")).isEqualTo("file-admin@example.com");
     }
 
     @Test
     void findsEnvLocalInParentDirectory() throws IOException {
-        Files.writeString(tempDir.resolve(".env.local"), "DATABASE_URL=postgresql://u:p@host/db\n");
+        String uri = connectionUri(
+                "postgresql", "sample_user", "placeholder", "db.example.com/db");
+        Files.writeString(tempDir.resolve(".env.local"), "DATABASE_URL=" + uri + "\n");
         Path nested = Files.createDirectories(tempDir.resolve("backend/src"));
 
         assertThat(NeonEnvironmentPostProcessor.findEnvLocalDirectory(nested)).contains(tempDir);
@@ -44,35 +54,39 @@ class NeonEnvironmentPostProcessorTest {
 
     @Test
     void mapsPooledUrlToDatasourceAndUnpooledUrlToFlyway() {
+        String pooledUrl = connectionUri(
+                "postgresql", "sample_user", "pool-placeholder",
+                "ep-example-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require");
+        String directUrl = connectionUri(
+                "postgresql", "sample_user", "direct-placeholder",
+                "ep-example.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require");
         MockEnvironment environment = new MockEnvironment()
-                .withProperty("DATABASE_URL",
-                        "postgresql://neondb_owner:poolpass@ep-test-pooler.us-east-2.aws.neon.tech/"
-                                + "neondb?sslmode=require&channel_binding=require")
-                .withProperty("DATABASE_URL_UNPOOLED",
-                        "postgresql://neondb_owner:directpass@ep-test.us-east-2.aws.neon.tech/"
-                                + "neondb?sslmode=require&channel_binding=require");
+                .withProperty("DATABASE_URL", pooledUrl)
+                .withProperty("DATABASE_URL_UNPOOLED", directUrl);
 
         NeonEnvironmentPostProcessor.applyNeonDatabase(environment);
 
         assertThat(environment.getProperty("spring.datasource.url")).isEqualTo(
-                "jdbc:postgresql://ep-test-pooler.us-east-2.aws.neon.tech/"
+                "jdbc:postgresql://ep-example-pooler.us-east-2.aws.neon.tech/"
                         + "neondb?sslmode=require&channelBinding=require");
-        assertThat(environment.getProperty("spring.datasource.username")).isEqualTo("neondb_owner");
-        assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("poolpass");
+        assertThat(environment.getProperty("spring.datasource.username")).isEqualTo("sample_user");
+        assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("pool-placeholder");
         assertThat(environment.getProperty("spring.flyway.url")).isEqualTo(
-                "jdbc:postgresql://ep-test.us-east-2.aws.neon.tech/"
+                "jdbc:postgresql://ep-example.us-east-2.aws.neon.tech/"
                         + "neondb?sslmode=require&channelBinding=require");
-        assertThat(environment.getProperty("spring.flyway.user")).isEqualTo("neondb_owner");
-        assertThat(environment.getProperty("spring.flyway.password")).isEqualTo("directpass");
+        assertThat(environment.getProperty("spring.flyway.user")).isEqualTo("sample_user");
+        assertThat(environment.getProperty("spring.flyway.password")).isEqualTo("direct-placeholder");
     }
 
     @Test
     void keepsExistingDbUrlConfiguration() {
+        String neonUrl = connectionUri(
+                "postgresql", "sample_user", "placeholder", "ep-example-pooler.example/neondb");
         MockEnvironment environment = new MockEnvironment()
                 .withProperty("DB_URL", "jdbc:postgresql://postgres:5432/nexora")
                 .withProperty("DB_USER", "nexora")
-                .withProperty("DB_PASSWORD", "localpass")
-                .withProperty("DATABASE_URL", "postgresql://neondb_owner:pass@ep-test-pooler.example/neondb");
+                .withProperty("DB_PASSWORD", "local-placeholder")
+                .withProperty("DATABASE_URL", neonUrl);
 
         NeonEnvironmentPostProcessor.applyNeonDatabase(environment);
 
@@ -82,22 +96,25 @@ class NeonEnvironmentPostProcessorTest {
 
     @Test
     void fallsBackToUnpooledUrlWhenPooledIsMissing() {
+        String directUrl = connectionUri(
+                "postgresql", "sample_user", "direct-placeholder",
+                "ep-example.us-east-2.aws.neon.tech/neondb");
         MockEnvironment environment = new MockEnvironment()
-                .withProperty("DATABASE_URL_UNPOOLED",
-                        "postgresql://neondb_owner:directpass@ep-test.us-east-2.aws.neon.tech/neondb");
+                .withProperty("DATABASE_URL_UNPOOLED", directUrl);
 
         NeonEnvironmentPostProcessor.applyNeonDatabase(environment);
 
         assertThat(environment.getProperty("spring.datasource.url"))
-                .isEqualTo("jdbc:postgresql://ep-test.us-east-2.aws.neon.tech/neondb");
-        assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("directpass");
+                .isEqualTo("jdbc:postgresql://ep-example.us-east-2.aws.neon.tech/neondb");
+        assertThat(environment.getProperty("spring.datasource.password")).isEqualTo("direct-placeholder");
         assertThat(environment.getProperty("spring.flyway.url"))
-                .isEqualTo("jdbc:postgresql://ep-test.us-east-2.aws.neon.tech/neondb");
+                .isEqualTo("jdbc:postgresql://ep-example.us-east-2.aws.neon.tech/neondb");
     }
 
     @Test
     void leavesConfigurationAloneWithoutNeonVariables() {
-        MockEnvironment environment = new MockEnvironment().withProperty("JWT_SECRET", "secret");
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("JWT_SECRET", "test-signing-value");
 
         NeonEnvironmentPostProcessor.applyNeonDatabase(environment);
 

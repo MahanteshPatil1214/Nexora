@@ -13,7 +13,7 @@
 
     <groupId>com</groupId>
     <artifactId>nexora</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>nexora</name>
     <description>Nexora - Full-stack organization operations platform</description>
     <packaging>jar</packaging>

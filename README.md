@@ -8,6 +8,11 @@ progress through a controlled workflow from **OPEN** to **CLOSED**.
 - **Frontend:** React 19, Vite 8, Material UI (MUI) 9 with a custom theme, Emotion, IBM Plex fonts, React Router, Axios, Recharts
 - **Docs / deployment:** OpenAPI (Swagger UI), Docker, Docker Compose
 
+**Release:** [`v1.0.0`](https://github.com/MahanteshPatil1214/Nexora/releases/tag/v1.0.0) -
+see [CHANGELOG.md](CHANGELOG.md), [release notes](docs/releases/v1.0.0.md),
+[installation guide](docs/INSTALL.md) and the
+[production guide](docs/PRODUCTION.md).
+
 ---
 
 ## Features
@@ -92,11 +97,15 @@ Nexora/
 │   └── .env.example
 ├── deploy/                   Production HTTPS stack (Compose + Caddyfile)
 ├── monitoring/               Prometheus scrape config and alert rules
-├── scripts/                  backup.sh / restore.sh
+├── scripts/                  install.sh / upgrade.sh / backup.sh / restore.sh / package-release.sh
 ├── docs/
+│   ├── INSTALL.md            Install, upgrade, backup/restore and offline package guide
 │   ├── PRODUCTION.md         Production deployment, HTTPS, monitoring, backups
+│   ├── releases/v1.0.0.md    v1.0.0 release notes
 │   ├── diagrams/             ER and architecture diagrams
 │   └── screenshots/          UI screenshots
+├── .github/workflows/        CI and tag-driven release workflow
+├── CHANGELOG.md
 ├── docker-compose.yml
 ├── docker-compose.monitoring.yml
 ├── .env.example
@@ -139,12 +148,29 @@ least 32 bytes, for example from `openssl rand -base64 48`), and `ADMIN_PASSWORD
 overrides the local defaults automatically.
 
 For an internet-facing deployment with automatic HTTPS (Caddy), private database/API
-networking, monitoring and backups, see [docs/PRODUCTION.md](docs/PRODUCTION.md):
+networking, monitoring and backups, see [docs/INSTALL.md](docs/INSTALL.md) and
+[docs/PRODUCTION.md](docs/PRODUCTION.md). The one-command production installer:
+
+```bash
+scripts/install.sh
+```
+
+Or run the production Compose stack manually:
 
 ```bash
 cp .env.example .env   # set DB_PASSWORD, JWT_SECRET, ADMIN_PASSWORD, DOMAIN, CORS_ALLOWED_ORIGINS
 docker compose -p nexora -f deploy/docker-compose.prod.yml --env-file .env up -d --build
 ```
+
+Upgrade a production installation (takes a backup first, runs Flyway migrations, health checks):
+
+```bash
+scripts/upgrade.sh
+```
+
+Release archives can be built locally with `scripts/package-release.sh`; tagged
+releases also publish versioned images to GHCR and attach the offline archive to the
+GitHub release.
 
 Optional local Prometheus monitoring: `docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d`
 (Prometheus UI on <http://127.0.0.1:9090>). Backups: `scripts/backup.sh` and
@@ -385,7 +411,10 @@ npm run build
 
 ## Documentation
 
-- [Production deployment guide](docs/PRODUCTION.md) — HTTPS/Caddy, hardening, monitoring, backups
+- [Installation and upgrade guide](docs/INSTALL.md) - server install, upgrades, backup/restore, offline package
+- [v1.0.0 release notes](docs/releases/v1.0.0.md)
+- [Changelog](CHANGELOG.md)
+- [Production deployment guide](docs/PRODUCTION.md) - HTTPS/Caddy, hardening, monitoring, backups
 - [ER diagram](docs/diagrams/er-diagram.md)
 - [Architecture diagram](docs/diagrams/architecture.md)
 - [Screenshots](docs/screenshots/README.md)

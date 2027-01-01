@@ -1,5 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { Box, ButtonBase, Container, Fab, Typography } from '@mui/material'
+import { useEffect, useState } from 'react'
+import {
+  Avatar,
+  Box,
+  ButtonBase,
+  Container,
+  Divider,
+  Drawer,
+  Fab,
+  IconButton,
+  Typography,
+} from '@mui/material'
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined'
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined'
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined'
@@ -10,7 +20,6 @@ import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined'
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined'
 import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined'
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined'
-import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined'
 import MenuIcon from '@mui/icons-material/Menu'
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -62,47 +71,173 @@ function initials(name) {
     .join('')
 }
 
-export default function Layout() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const dialRef = useRef(null)
-  const mainButtonRef = useRef(null)
-  const links = NAV_BY_ROLE[user?.role] || []
-  const userInitials = initials(user?.name)
+function Brand({ onClick }) {
+  return (
+    <Box
+      component={Link}
+      to="/"
+      onClick={onClick}
+      aria-label="Nexora Campus Desk"
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 1,
+        textDecoration: 'none',
+        color: 'inherit',
+      }}
+    >
+      <Box
+        sx={{
+          width: 28,
+          height: 28,
+          borderRadius: 1.25,
+          bgcolor: 'primary.main',
+          color: '#fff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <AssignmentTurnedInOutlinedIcon sx={{ fontSize: 17 }} />
+      </Box>
+      <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+        <Typography
+          component="span"
+          sx={{
+            fontWeight: 700,
+            fontSize: '0.92rem',
+            lineHeight: 1.05,
+            letterSpacing: '-0.01em',
+            color: 'text.primary',
+          }}
+        >
+          Nexora
+        </Typography>
+        <Typography
+          component="span"
+          sx={{
+            fontSize: '0.56rem',
+            letterSpacing: '0.13em',
+            textTransform: 'uppercase',
+            color: 'text.secondary',
+            lineHeight: 1.2,
+          }}
+        >
+          Campus Desk
+        </Typography>
+      </Box>
+    </Box>
+  )
+}
 
-  useEffect(() => {
-    if (!menuOpen) return undefined
+function NavItem({ action, active, onNavigate, onLogout }) {
+  const Icon = action.icon
+  const isLogout = action.type === 'logout'
 
-    function handlePointerDown(event) {
-      if (dialRef.current && !dialRef.current.contains(event.target)) {
-        setMenuOpen(false)
-      }
-    }
-
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-        mainButtonRef.current?.focus()
-      }
-    }
-
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [menuOpen])
-
-  function handleLogout() {
-    setMenuOpen(false)
-    logout()
-    navigate('/login', { replace: true })
+  const commonSx = {
+    width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: 1.4,
+    px: 1.4,
+    py: 1.05,
+    borderRadius: 2,
+    color: isLogout ? 'error.main' : active ? '#FFFFFF' : 'text.primary',
+    bgcolor: active ? 'primary.main' : 'transparent',
+    textDecoration: 'none',
+    transition: 'background-color 160ms ease, color 160ms ease',
+    '&:hover': {
+      bgcolor: active ? 'primary.dark' : isLogout ? 'rgba(181, 59, 52, 0.08)' : 'rgba(31, 92, 74, 0.08)',
+    },
+    '&:focus-visible': {
+      outline: '2px solid',
+      outlineColor: 'primary.main',
+      outlineOffset: 2,
+    },
+    '& .MuiTouchRipple-root': {
+      borderRadius: 2,
+    },
   }
 
-  const menuActions = [
+  const content = (
+    <>
+      {action.initials ? (
+        <Avatar
+          sx={{
+            width: 30,
+            height: 30,
+            flexShrink: 0,
+            fontSize: '0.72rem',
+            fontWeight: 700,
+            bgcolor: active ? 'rgba(255, 255, 255, 0.22)' : 'primary.main',
+            color: '#FFFFFF',
+          }}
+        >
+          {action.initials}
+        </Avatar>
+      ) : (
+        Icon && <Icon sx={{ fontSize: 21, flexShrink: 0 }} />
+      )}
+      <Typography
+        component="span"
+        sx={{
+          fontSize: { xs: '0.92rem', md: '0.88rem' },
+          fontWeight: active ? 700 : 600,
+          lineHeight: 1.2,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {action.label}
+      </Typography>
+    </>
+  )
+
+  if (isLogout) {
+    return (
+      <ButtonBase
+        type="button"
+        aria-label="Log out"
+        onClick={() => {
+          onNavigate()
+          onLogout()
+        }}
+        sx={commonSx}
+      >
+        {content}
+      </ButtonBase>
+    )
+  }
+
+  return (
+    <ButtonBase
+      component={Link}
+      to={action.to}
+      aria-label={
+        action.key === 'profile'
+          ? `Profile for ${action.userName || 'user'} (${action.userRole || ''})`
+          : action.label
+      }
+      aria-current={active ? 'page' : undefined}
+      onClick={onNavigate}
+      sx={commonSx}
+    >
+      {content}
+    </ButtonBase>
+  )
+}
+
+function SidebarContent({
+  links,
+  pathname,
+  user,
+  userInitials,
+  onNavigate,
+  onClose,
+  onLogout,
+}) {
+  const routeActions = [
     ...links.map((link) => ({ ...link, type: 'route' })),
     {
       key: 'profile',
@@ -111,118 +246,221 @@ export default function Layout() {
       label: 'Profile',
       end: true,
       initials: userInitials,
+      userName: user?.name,
+      userRole: roleLabel(user?.role),
     },
-    { key: 'logout', type: 'logout', label: 'Log out', icon: LogoutOutlinedIcon },
   ]
 
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        pb: { xs: '88px', md: '84px' },
-      }}
-    >
-      <Container maxWidth="lg" sx={{ pt: { xs: 2, md: 2.5 } }}>
-        <Box
-          component={Link}
-          to="/"
-          aria-label="Nexora Campus Desk"
-          sx={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 1,
-            textDecoration: 'none',
-            color: 'inherit',
-          }}
-        >
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1,
+          px: 2.25,
+          py: 2,
+        }}
+      >
+        <Brand onClick={onNavigate} />
+        {onClose && (
+          <IconButton
+            aria-label="Close navigation menu"
+            onClick={onClose}
+            size="small"
+            sx={{ color: 'text.secondary' }}
+          >
+            <CloseOutlinedIcon fontSize="small" />
+          </IconButton>
+        )}
+      </Box>
+      <Divider />
+
+      <Box
+        component="nav"
+        aria-label="Main navigation"
+        sx={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+          display: 'flex',
+          flexDirection: 'column',
+          px: { xs: 1.25, md: 1.5 },
+          py: 1.75,
+        }}
+      >
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+          {routeActions.map((action) => (
+            <NavItem
+              key={action.key || action.to}
+              action={action}
+              active={isNavItemActive(pathname, action)}
+              onNavigate={onNavigate}
+              onLogout={onLogout}
+            />
+          ))}
+        </Box>
+
+        <Box sx={{ mt: 'auto', pt: 2 }}>
           <Box
             sx={{
-              width: 28,
-              height: 28,
-              borderRadius: 1.25,
-              bgcolor: 'primary.main',
-              color: '#fff',
-              display: 'flex',
+              display: { xs: 'flex', md: 'none' },
               alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
+              gap: 1.25,
+              px: 1.25,
+              py: 1.1,
+              mb: 1,
+              borderRadius: 2,
+              bgcolor: 'rgba(31, 92, 74, 0.06)',
             }}
           >
-            <AssignmentTurnedInOutlinedIcon sx={{ fontSize: 17 }} />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-            <Typography
-              component="span"
+            <Avatar
               sx={{
+                width: 32,
+                height: 32,
+                fontSize: '0.76rem',
                 fontWeight: 700,
-                fontSize: '0.92rem',
-                lineHeight: 1.05,
-                letterSpacing: '-0.01em',
-                color: 'text.primary',
+                bgcolor: 'primary.main',
+                color: '#FFFFFF',
               }}
             >
-              Nexora
-            </Typography>
-            <Typography
-              component="span"
-              sx={{
-                fontSize: '0.56rem',
-                letterSpacing: '0.13em',
-                textTransform: 'uppercase',
-                color: 'text.secondary',
-                lineHeight: 1.2,
-              }}
-            >
-              Campus Desk
-            </Typography>
+              {userInitials}
+            </Avatar>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                noWrap
+                sx={{ fontSize: '0.85rem', fontWeight: 700, lineHeight: 1.25 }}
+              >
+                {user?.name || 'Account'}
+              </Typography>
+              <Typography noWrap sx={{ fontSize: '0.72rem', color: 'text.secondary', lineHeight: 1.3 }}>
+                {roleLabel(user?.role)}
+              </Typography>
+            </Box>
           </Box>
+          <Divider sx={{ mb: 1 }} />
+          <NavItem
+            action={{ key: 'logout', type: 'logout', label: 'Log out' }}
+            active={false}
+            onNavigate={onNavigate}
+            onLogout={onLogout}
+          />
         </Box>
-      </Container>
+      </Box>
+    </Box>
+  )
+}
 
-      <Container
-        component="main"
-        maxWidth="lg"
-        sx={{ flex: 1, pt: { xs: 2, md: 2.5 }, pb: { xs: 3, md: 4 } }}
+export default function Layout() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const links = NAV_BY_ROLE[user?.role] || []
+  const userInitials = initials(user?.name)
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined
+    const desktopQuery = window.matchMedia('(min-width: 900px)')
+    function handleDesktopChange(event) {
+      if (event.matches) setMenuOpen(false)
+    }
+    desktopQuery.addEventListener?.('change', handleDesktopChange)
+    return () => desktopQuery.removeEventListener?.('change', handleDesktopChange)
+  }, [])
+
+  function handleLogout() {
+    setMenuOpen(false)
+    logout()
+    navigate('/login', { replace: true })
+  }
+
+  const closeMenu = () => setMenuOpen(false)
+
+  const sidebarProps = {
+    links,
+    pathname: location.pathname,
+    user,
+    userInitials,
+    onLogout: handleLogout,
+  }
+
+  return (
+    <Box sx={{ minHeight: '100vh', display: 'flex' }}>
+      <Box
+        component="aside"
+        sx={{
+          display: { xs: 'none', md: 'block' },
+          width: 248,
+          flexShrink: 0,
+          position: 'sticky',
+          top: 0,
+          alignSelf: 'flex-start',
+          height: '100vh',
+          borderRight: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'rgba(255, 253, 249, 0.92)',
+          backdropFilter: 'blur(8px)',
+        }}
       >
-        <Outlet />
-      </Container>
-
-      <Box component="footer" sx={{ borderTop: '1px solid', borderColor: 'divider', py: 2, mt: 4 }}>
-        <Container maxWidth="lg">
-          <Typography variant="caption" color="text.secondary">
-            Nexora · Campus maintenance requests
-          </Typography>
-        </Container>
+        <SidebarContent {...sidebarProps} onNavigate={closeMenu} />
       </Box>
 
       <Box
-        ref={dialRef}
         sx={{
-          position: 'fixed',
-          left: 24,
-          bottom: 24,
-          zIndex: 1300,
+          flex: 1,
+          minWidth: 0,
+          minHeight: '100vh',
           display: 'flex',
-          flexDirection: 'column-reverse',
-          alignItems: 'flex-start',
-          gap: 1.5,
+          flexDirection: 'column',
+          pb: { xs: '88px', sm: '84px', md: 0 },
+        }}
+      >
+        <Box component="header" sx={{ display: { md: 'none' } }}>
+          <Container maxWidth="lg" sx={{ pt: 2 }}>
+            <Brand onClick={closeMenu} />
+          </Container>
+        </Box>
+
+        <Container
+          component="main"
+          maxWidth="lg"
+          sx={{ flex: 1, pt: { xs: 2, md: 3 }, pb: { xs: 3, md: 4 } }}
+        >
+          <Outlet />
+        </Container>
+
+        <Box component="footer" sx={{ borderTop: '1px solid', borderColor: 'divider', py: 2, mt: 4 }}>
+          <Container maxWidth="lg">
+            <Typography variant="caption" color="text.secondary">
+              Nexora - Campus maintenance requests
+            </Typography>
+          </Container>
+        </Box>
+      </Box>
+
+      <Box
+        sx={{
+          display: { xs: 'block', md: 'none' },
+          position: 'fixed',
+          left: { xs: 12, sm: 20 },
+          bottom: { xs: 12, sm: 20 },
+          zIndex: 1300,
         }}
       >
         <Fab
-          ref={mainButtonRef}
           color="primary"
           className="nx-dial-fab"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={menuOpen}
-          aria-controls="nexora-dial-menu"
+          aria-controls="nexora-mobile-navigation"
           onClick={() => setMenuOpen((open) => !open)}
           sx={{
-            width: 56,
-            height: 56,
-            minHeight: 56,
-            flexShrink: 0,
+            width: { xs: 50, sm: 56 },
+            height: { xs: 50, sm: 56 },
+            minHeight: { xs: 50, sm: 56 },
             borderRadius: '50%',
             bgcolor: 'primary.main',
             color: '#FFFFFF',
@@ -238,177 +476,37 @@ export default function Layout() {
           }}
         >
           {menuOpen ? (
-            <CloseOutlinedIcon sx={{ fontSize: 24 }} />
+            <CloseOutlinedIcon sx={{ fontSize: { xs: 22, sm: 24 } }} />
           ) : (
-            <MenuIcon sx={{ fontSize: 24 }} />
+            <MenuIcon sx={{ fontSize: { xs: 22, sm: 24 } }} />
           )}
         </Fab>
-
-        {menuOpen && (
-          <Box
-            id="nexora-dial-menu"
-            component="nav"
-            aria-label="Main navigation"
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: 1,
-              width: 'max-content',
-              maxWidth: 'calc(100vw - 48px)',
-              maxHeight: 'calc(100vh - 116px)',
-              '@supports (height: 100dvh)': {
-                maxHeight: 'calc(100dvh - 116px)',
-              },
-              overflowY: 'auto',
-              overflowX: 'hidden',
-              overscrollBehavior: 'contain',
-              scrollbarWidth: 'thin',
-              py: 0.25,
-              pr: 0.75,
-            }}
-          >
-            {menuActions.map((action, index) => {
-              const active =
-                action.type === 'route' && isNavItemActive(location.pathname, action)
-              const Icon = action.icon
-              const delay = (menuActions.length - 1 - index) * 20
-              const isProfile = action.key === 'profile'
-
-              const rowSx = {
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.25,
-                p: 0,
-                m: 0,
-                border: 0,
-                bgcolor: 'transparent',
-                color: 'inherit',
-                textDecoration: 'none',
-                borderRadius: '999px',
-                cursor: 'pointer',
-                animationDelay: `${delay}ms`,
-                '&:hover .nx-dial-circle': {
-                  transform: 'translateY(-1px)',
-                  borderColor: 'primary.main',
-                },
-                '&:hover .nx-dial-label': {
-                  borderColor: 'primary.main',
-                },
-                '&:focus-visible': {
-                  outline: 'none',
-                },
-                '&:focus-visible .nx-dial-circle': {
-                  boxShadow: '0 0 0 3px rgba(31, 92, 74, 0.32)',
-                },
-                '&:focus-visible .nx-dial-label': {
-                  borderColor: 'primary.main',
-                },
-                '& .MuiTouchRipple-root': {
-                  borderRadius: '999px',
-                },
-              }
-
-              const content = (
-                <>
-                  <Box
-                    className="nx-dial-circle"
-                    sx={{
-                      width: 48,
-                      height: 48,
-                      flexShrink: 0,
-                      borderRadius: '50%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      bgcolor: active ? 'primary.main' : 'rgba(255, 253, 249, 0.97)',
-                      color: active ? '#FFFFFF' : 'primary.main',
-                      border: '1px solid',
-                      borderColor: active ? 'primary.main' : 'divider',
-                      boxShadow: active
-                        ? '0 6px 16px rgba(31, 92, 74, 0.28)'
-                        : '0 4px 12px rgba(20, 35, 30, 0.12)',
-                      transition:
-                        'background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease',
-                    }}
-                  >
-                    {action.initials ? (
-                      <Typography
-                        component="span"
-                        sx={{
-                          fontSize: '0.82rem',
-                          fontWeight: 700,
-                          letterSpacing: '0.02em',
-                          lineHeight: 1,
-                        }}
-                      >
-                        {action.initials}
-                      </Typography>
-                    ) : (
-                      Icon && <Icon sx={{ fontSize: 22 }} />
-                    )}
-                  </Box>
-                  <Box
-                    className="nx-dial-label"
-                    sx={{
-                      px: 1.25,
-                      py: 0.55,
-                      borderRadius: '999px',
-                      bgcolor: active ? 'primary.main' : 'rgba(255, 253, 249, 0.96)',
-                      color: active ? '#FFFFFF' : 'text.primary',
-                      border: '1px solid',
-                      borderColor: active ? 'primary.main' : 'divider',
-                      boxShadow: '0 4px 12px rgba(20, 35, 30, 0.1)',
-                      fontSize: '0.8rem',
-                      fontWeight: active ? 700 : 600,
-                      lineHeight: 1.2,
-                      whiteSpace: 'nowrap',
-                      transition: 'border-color 160ms ease, background-color 160ms ease, color 160ms ease',
-                    }}
-                  >
-                    {action.label}
-                  </Box>
-                </>
-              )
-
-              if (action.type === 'logout') {
-                return (
-                  <ButtonBase
-                    key={action.key}
-                    type="button"
-                    className="nx-dial-action"
-                    aria-label="Log out"
-                    onClick={handleLogout}
-                    sx={rowSx}
-                  >
-                    {content}
-                  </ButtonBase>
-                )
-              }
-
-              return (
-                <ButtonBase
-                  key={action.to}
-                  component={Link}
-                  to={action.to}
-                  className="nx-dial-action"
-                  aria-label={
-                    isProfile
-                      ? `Profile for ${user?.name || 'user'} (${roleLabel(user?.role)})`
-                      : action.label
-                  }
-                  aria-current={active ? 'page' : undefined}
-                  title={isProfile ? `${user?.name || 'Profile'} · ${roleLabel(user?.role)}` : undefined}
-                  onClick={() => setMenuOpen(false)}
-                  sx={rowSx}
-                >
-                  {content}
-                </ButtonBase>
-              )
-            })}
-          </Box>
-        )}
       </Box>
+
+      <Drawer
+        anchor="left"
+        open={menuOpen}
+        onClose={closeMenu}
+        ModalProps={{ keepMounted: true }}
+        slotProps={{
+          paper: {
+            id: 'nexora-mobile-navigation',
+            sx: {
+              width: { xs: 'min(300px, 86vw)', sm: 320 },
+              maxWidth: '100%',
+              bgcolor: '#FFFDF9',
+              boxSizing: 'border-box',
+            },
+          },
+        }}
+        sx={{ display: { xs: 'block', md: 'none' } }}
+      >
+        <SidebarContent
+          {...sidebarProps}
+          onNavigate={closeMenu}
+          onClose={closeMenu}
+        />
+      </Drawer>
     </Box>
   )
 }

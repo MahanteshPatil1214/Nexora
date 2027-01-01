@@ -32,7 +32,7 @@ export default function NotFoundPage() {
         The link may be out of date, or the page has been moved somewhere else.
       </Typography>
       <Button component={Link} to="/" variant="contained" sx={{ mt: 3.5 }}>
-        Back to dashboard
+        Back to home
       </Button>
     </Box>
   )
